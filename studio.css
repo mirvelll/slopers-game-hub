@@ -1,0 +1,9 @@
+dialog label input[type=checkbox],dialog label input[type=color]{width:auto;margin-right:8px}
+.card{border-top:3px solid var(--a,#7953dd)}.card:hover{border-color:var(--a,#8971c9)}
+.shots{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory}.shots img{height:160px;border-radius:8px;scroll-snap-align:start}
+.banner{position:relative;height:90px;width:100%;object-fit:cover;border-radius:10px}
+.skel{height:300px;border-radius:15px;background:linear-gradient(100deg,#151924 30%,#242a3c 50%,#151924 70%) 0/300% 100%;animation:sh 1.2s linear infinite}
+@keyframes sh{to{background-position:-300% 0}}
+.hash{word-break:break-all;font-size:11px}
+body[data-motion=low] .hero:after,body[data-motion=off] *,body[data-motion=off] :after{animation:none!important}
+body[data-motion=off] *{transition:none!important}

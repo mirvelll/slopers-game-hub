@@ -1,28 +1,43 @@
 'use strict';
-// Public discovery tools, adapted to SLOPERS data rather than importing donor globals.
-const publicProjects=()=>data.filter(p=>!p.draft);
-const panel=document.createElement('dialog');panel.id='quickPanel';document.body.append(panel);
-const prefs=document.createElement('div');prefs.className='prefs';prefs.innerHTML='<button id="quickOpen">⌕ Быстрый поиск <kbd>Ctrl K</kbd></button><button id="compactToggle">▦ Компактный вид</button><button id="calendarOpen">◷ Календарь сборок</button><button id="appearanceOpen">✦ Настроить интерфейс</button>';document.querySelector('aside').append(prefs);
-function openPanel(title,body){panel.innerHTML=`<div class="line"><h2>${title}</h2><button id="closeQuick">✕</button></div>${body}`;$('closeQuick').onclick=()=>panel.close();if(!panel.open)panel.showModal()}
-function openProject(p){panel.close();filter=p.archived?'Закрытые':'Все проекты';freshOnly=false;onlyFav=false;$('search').value='';render();$('games').querySelector(`[data-project="${data.indexOf(p)}"]`)?.click()}
-function quick(){openPanel('Быстрый поиск','<input id="quickQuery" placeholder="Игра, автор, версия…"><div id="quickResults"></div>');const update=()=>{let q=$('quickQuery').value.toLowerCase();let list=publicProjects().filter(p=>[p.name,p.description,...p.releases.flatMap(r=>[r.version,r.author,r.notes])].join(' ').toLowerCase().includes(q)).slice(0,30);$('quickResults').innerHTML=list.map((p,i)=>`<button class="quickResult" data-q="${i}">${esc(p.name)} <small>${esc(p.releases[0]?.version||'Нет сборок')}</small></button>`).join('')||'<p>Ничего не найдено</p>';$('quickResults').onclick=e=>{let b=e.target.closest('[data-q]');if(b)openProject(list[+b.dataset.q])}};$('quickQuery').oninput=update;update();$('quickQuery').focus()}
-$('quickOpen').onclick=quick;document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!document.querySelector('dialog[open]')){e.preventDefault();quick()}});
-const appearance=()=>{openPanel('Внешний вид',`<div class="appearance-settings"><label>Тема<select id="themeSetting"><option value="dark">Графитовая</option><option value="midnight">Полночь</option><option value="light">Светлая</option></select></label><label>Масштаб интерфейса <output id="scaleValue"></output><input id="scaleSetting" type="range" min="90" max="120" step="5"></label><label>Цветовой акцент <input id="accentSetting" type="color"></label><label>Интенсивность анимаций <output id="motionValue"></output><input id="motionSetting" type="range" min="0" max="2" step="1"></label><p class="muted">Настройки сохраняются только в этом браузере. Системное ограничение движения также учитывается.</p></div>`);
- const theme=$('themeSetting'),scale=$('scaleSetting'),accent=$('accentSetting'),motion=$('motionSetting');
- theme.value=store('slopers-theme')||'dark';scale.value=store('slopers-scale')||'100';accent.value=store('slopers-accent')||'#8b63e6';motion.value=({off:'0',low:'1',full:'2'})[store('slopers-motion')]||'2';
- const applyTheme=()=>{document.documentElement.dataset.theme=theme.value;store('slopers-theme',theme.value)};
- const applyScale=()=>{$('scaleValue').value=scale.value+'%';document.documentElement.style.setProperty('--ui-scale',String(Number(scale.value)/100));store('slopers-scale',scale.value)};
- const applyAccent=()=>{document.documentElement.style.setProperty('--accent',accent.value);store('slopers-accent',accent.value)};
- const applyMotion=()=>{const v=['off','low','full'][Number(motion.value)];document.body.dataset.motion=v;$('motionValue').value=['Выкл.','Спокойно','Полная'][Number(motion.value)];store('slopers-motion',v)};
- theme.onchange=applyTheme;scale.oninput=applyScale;accent.oninput=applyAccent;motion.oninput=applyMotion;applyTheme();applyScale();applyAccent();applyMotion()};
-$('appearanceOpen').onclick=appearance;
-(()=>{document.documentElement.dataset.theme=store('slopers-theme')||'dark';document.documentElement.style.setProperty('--ui-scale',String(Number(store('slopers-scale')||100)/100));document.documentElement.style.setProperty('--accent',store('slopers-accent')||'#8b63e6');document.body.dataset.motion=store('slopers-motion')||'full'})();
-function compact(v){document.body.classList.toggle('compact',v);$('compactToggle').setAttribute('aria-pressed',String(v));store('slopers-compact',v?'1':'0')};compact(store('slopers-compact')==='1');$('compactToggle').onclick=()=>compact(!document.body.classList.contains('compact'));
-$('calendarOpen').onclick=()=>{let rows=publicProjects().flatMap(p=>p.releases.map(r=>({p,r}))).sort((a,b)=>b.r.date.localeCompare(a.r.date));openPanel('Календарь опубликованных сборок',rows.map(({p,r})=>`<div class="event"><small>${esc(r.date)}</small><h3>${esc(p.name)}</h3>${esc(r.version)} · ${download(r)}</div>`).join('')||'<p>Нет сборок</p>')};
-const priorRender=render;render=()=>{priorRender();const visible=adminMode?data:publicProjects();$('stats').innerHTML=`<div class="stat"><b>${visible.length}</b>Проектов</div><div class="stat"><b>${visible.filter(p=>p.category==='В разработке').length}</b>В разработке</div><div class="stat"><b>${visible.reduce((n,p)=>n+p.releases.length,0)}</b>Сборок</div>`;$('feed').innerHTML=visible.flatMap(p=>p.releases.map(r=>({p,r}))).sort((a,b)=>b.r.date.localeCompare(a.r.date)).slice(0,12).map(({p,r})=>`<div class="event"><div class="line"><strong>${esc(p.name)} · ${esc(r.version)}</strong><small>${esc(r.date)} · ${esc(r.author||'Команда')}</small></div><p class="muted">${esc(r.notes)}</p>${download(r)}</div>`).join('')||'Обновлений пока нет';$('games').querySelectorAll('img').forEach(i=>{i.loading='lazy';i.decoding='async'});if(!adminMode)$('names').innerHTML='';};
-$('team').addEventListener('click',e=>{if(e.target.closest('a'))return;const c=e.target.closest('.profile');if(!c)return;const t=team[[...$('team').children].indexOf(c)];if(!t)return;let projects=publicProjects().filter(p=>p.releases.some(r=>r.author===t.name));openPanel(esc(t.name),`<div class="profileHero">${safe(t.banner)?`<img src="${esc(safe(t.banner))}" alt="">`:''}<div class="avatar">${safe(t.avatar)?`<img src="${esc(safe(t.avatar))}" alt="">`:esc(t.name.slice(0,2))}</div></div><p>${esc(t.role)}</p><p>${esc(t.bio)}</p>${link(t.social,'Соцсети')}<h3>Проекты разработчика</h3>${projects.map((p,i)=>`<button class="quickResult" data-profile-project="${i}">${esc(p.name)}</button>`).join('')||'Пока нет опубликованных сборок'}`);panel.querySelectorAll('[data-profile-project]').forEach(b=>b.onclick=()=>openProject(projects[+b.dataset.profileProject]))});
-render();
-// Профили открываются с клавиатуры
-const focusable=()=>$('team').querySelectorAll('.profile').forEach(c=>{c.tabIndex=0;c.setAttribute('role','button')});
-new MutationObserver(focusable).observe($('team'),{childList:true});focusable();
-$('team').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.profile')){e.preventDefault();e.target.click()}});
+
+const appearanceDefaults={theme:'dark',accent:'#78a4cf',scale:'100',motion:'full',radius:'default',card:'default',effects:'on',compact:'off',sound:'off'};
+function getAppearance(){
+  const out={...appearanceDefaults};
+  Object.keys(out).forEach(k=>{const v=localStorage.getItem('slopers-setting-'+k);if(v!==null)out[k]=v});
+  return out;
+}
+function setAppearanceSetting(k,v){localStorage.setItem('slopers-setting-'+k,v);applyAppearance()}
+function applyAppearance(){
+  const s=getAppearance();
+  document.documentElement.dataset.theme=s.theme;
+  document.documentElement.style.setProperty('--accent',s.accent);
+  document.documentElement.style.setProperty('--accent-rgb',hexToRgb(s.accent));
+  document.documentElement.style.setProperty('--ui-scale',String(Number(s.scale)/100));
+  document.body.dataset.motion=s.motion==='off'?'off':s.motion==='low'?'low':'full';
+  document.body.dataset.radius=s.radius;
+  document.body.dataset.card=s.card;
+  document.body.dataset.effects=s.effects;
+  document.body.classList.toggle('compact-mode',s.compact==='on');
+}
+function hexToRgb(hex){const n=parseInt(hex.slice(1),16);return `${n>>16},${(n>>8)&255},${n&255}`}
+function openAppearance(){
+  const d=document.getElementById('appearanceDialog'),s=getAppearance();
+  d.innerHTML=`<div class="dialog-shell"><div class="dialog-head"><div><span class="eyebrow">Preferences</span><h2>Оформление SLOPERS</h2></div><button data-close>×</button></div>
+  <div class="appearance-grid">
+    <label>Тема<select data-setting="theme"><option value="dark" ${s.theme==='dark'?'selected':''}>Тёмная</option><option value="amoled" ${s.theme==='amoled'?'selected':''}>AMOLED</option><option value="light" ${s.theme==='light'?'selected':''}>Светлая</option></select></label>
+    <label>Акцентный цвет<input data-setting="accent" type="color" value="${esc(s.accent)}"></label>
+    <label>Масштаб <output data-output="scale">${s.scale}%</output><input data-setting="scale" type="range" min="90" max="115" step="5" value="${s.scale}"></label>
+    <label>Интенсивность анимаций<select data-setting="motion"><option value="full" ${s.motion==='full'?'selected':''}>Полная</option><option value="low" ${s.motion==='low'?'selected':''}>Спокойная</option><option value="off" ${s.motion==='off'?'selected':''}>Без анимаций</option></select></label>
+    <label>Скругление<select data-setting="radius"><option value="default" ${s.radius==='default'?'selected':''}>Стандартное</option><option value="soft" ${s.radius==='soft'?'selected':''}>Мягкое</option><option value="sharp" ${s.radius==='sharp'?'selected':''}>Резкое</option></select></label>
+    <label>Размер карточек<select data-setting="card"><option value="default" ${s.card==='default'?'selected':''}>Стандартный</option><option value="compact" ${s.card==='compact'?'selected':''}>Компактный</option><option value="large" ${s.card==='large'?'selected':''}>Крупный</option></select></label>
+    <label>Компактный режим<select data-setting="compact"><option value="off" ${s.compact==='off'?'selected':''}>Обычный</option><option value="on" ${s.compact==='on'?'selected':''}>Компактный</option></select></label>
+    <label>Визуальные эффекты<select data-setting="effects"><option value="on" ${s.effects==='on'?'selected':''}>Включены</option><option value="off" ${s.effects==='off'?'selected':''}>Минимальные</option></select></label>
+  </div><div class="appearance-actions"><button id="resetAppearance" class="secondary-button">Сбросить</button><button data-close class="primary-button">Готово</button></div></div>`;
+  d.showModal();
+  d.querySelector('[data-close]').onclick=()=>d.close();
+  d.querySelectorAll('[data-setting]').forEach(el=>el.addEventListener(el.type==='range'||el.type==='color'?'input':'change',()=>{setAppearanceSetting(el.dataset.setting,el.value);if(el.dataset.setting==='scale')d.querySelector('[data-output=scale]').textContent=el.value+'%'}));
+  d.querySelector('#resetAppearance').onclick=()=>{Object.keys(appearanceDefaults).forEach(k=>localStorage.removeItem('slopers-setting-'+k));applyAppearance();d.close();toast('Настройки сброшены','success')};
+}
+applyAppearance();
+document.getElementById('appearanceOpen')?.addEventListener('click',openAppearance);
+document.getElementById('topAppearance')?.addEventListener('click',openAppearance);

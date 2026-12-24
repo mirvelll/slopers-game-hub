@@ -1,0 +1,93 @@
+:root{
+  --motion-ease:cubic-bezier(.22,1,.36,1);
+  --motion-spring:cubic-bezier(.34,1.56,.64,1);
+  --motion-speed:1;
+  --motion-card-distance:18px;
+  --motion-dialog-distance:24px;
+}
+body.booting .brand{animation:slBrandIn calc(760ms*var(--motion-speed)) var(--motion-ease) both}
+body.booting .sidebar{animation:slSidebarIn calc(620ms*var(--motion-speed)) var(--motion-ease) both}
+body.booting .topbar{animation:slTopIn calc(560ms*var(--motion-speed)) var(--motion-ease) both}
+body.booting .page.active{animation:slPageIn calc(520ms*var(--motion-speed)) var(--motion-ease) both}
+@keyframes slBrandIn{from{opacity:0;transform:translateY(-10px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes slSidebarIn{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+@keyframes slTopIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes slPageIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.project-card{will-change:transform}
+.project-card.motion-card-in{animation:slCardIn calc(500ms*var(--motion-speed)) var(--motion-ease) both}
+.project-card:nth-child(2n).motion-card-in{animation-delay:calc(35ms*var(--motion-speed))}
+.project-card:nth-child(3n).motion-card-in{animation-delay:calc(55ms*var(--motion-speed))}
+.project-card:nth-child(n+5).motion-card-in{animation-delay:calc(75ms*var(--motion-speed))}
+@keyframes slCardIn{from{opacity:0;transform:translateY(var(--motion-card-distance)) scale(.975)}to{opacity:1;transform:none}}
+.project-card:hover{transform:translateY(-5px) scale(1.008)}
+.project-card:active{transform:translateY(-2px) scale(.992);transition-duration:100ms}
+.project-card::after{content:'';position:absolute;z-index:2;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 32%,rgba(255,255,255,.09) 50%,transparent 68%);transform:translateX(-125%);transition:transform calc(700ms*var(--motion-speed)) var(--motion-ease)}
+.project-card:hover::after{transform:translateX(125%)}
+.fav-button.active{animation:slStar calc(380ms*var(--motion-speed)) var(--motion-spring)}
+@keyframes slStar{0%{transform:scale(.72) rotate(-18deg)}55%{transform:scale(1.22) rotate(8deg)}100%{transform:scale(1) rotate(0)}}
+.primary-button:not(:disabled),.secondary-button:not(:disabled),.download-link,.icon-button,.nav-item,.sidebar-action,.filter-button,.view-switch button{transition:transform calc(180ms*var(--motion-speed)) var(--motion-spring),background-color calc(180ms*var(--motion-speed)),border-color calc(180ms*var(--motion-speed)),box-shadow calc(220ms*var(--motion-speed))}
+button:not(:disabled):active,.download-link:active{transform:scale(.965)}
+.download-link.motion-download{animation:slDownload calc(420ms*var(--motion-speed)) var(--motion-ease)}
+@keyframes slDownload{35%{transform:translateY(2px) scale(.98)}70%{transform:translateY(-2px) scale(1.018)}}
+.hero-media,.project-hero>img{animation:slMediaIn calc(720ms*var(--motion-speed)) var(--motion-ease) both}
+@keyframes slMediaIn{from{opacity:.2;transform:scale(1.035)}to{opacity:1;transform:none}}
+.hero-content{animation:slHeroText calc(620ms*var(--motion-speed)) var(--motion-ease) 70ms both}
+@keyframes slHeroText{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+.hero-pagination button{transition:background-color 180ms,border-color 180ms,transform 220ms var(--motion-ease)}
+.hero-pagination button.active{animation:slHeroTab calc(360ms*var(--motion-speed)) var(--motion-ease)}
+@keyframes slHeroTab{from{opacity:.55;transform:translateX(8px)}to{opacity:1;transform:none}}
+dialog[open]{animation:slDialogIn calc(340ms*var(--motion-speed)) var(--motion-ease) both}
+.studio-dialog[open]{animation:slStudioIn calc(460ms*var(--motion-speed)) var(--motion-ease) both}
+.search-dialog[open],.appearance-dialog[open]{animation:slPanelIn calc(320ms*var(--motion-speed)) var(--motion-ease) both}
+.project-dialog[open]{animation:slProjectIn calc(420ms*var(--motion-speed)) var(--motion-ease) both}
+@keyframes slDialogIn{from{opacity:0;transform:translateY(var(--motion-dialog-distance)) scale(.97)}to{opacity:1;transform:none}}
+@keyframes slStudioIn{from{opacity:0;transform:translateY(12px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes slPanelIn{from{opacity:0;transform:translateY(-10px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes slProjectIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+dialog.closing{animation:slDialogOut calc(220ms*var(--motion-speed)) ease-in both!important}
+@keyframes slDialogOut{to{opacity:0;transform:translateY(12px) scale(.97)}}
+.studio-view.motion-enter-forward{animation:slStudioForward calc(300ms*var(--motion-speed)) var(--motion-ease) both}
+.studio-view.motion-enter-back{animation:slStudioBack calc(300ms*var(--motion-speed)) var(--motion-ease) both}
+@keyframes slStudioForward{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+@keyframes slStudioBack{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}
+.appearance-grid label,.studio-form label,.studio-section-head,.studio-metrics article,.studio-dashboard-grid>section{animation:slContentIn calc(420ms*var(--motion-speed)) var(--motion-ease) both}
+.appearance-grid label:nth-child(2n),.studio-form label:nth-child(2n){animation-delay:calc(30ms*var(--motion-speed))}
+@keyframes slContentIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.developer-profile-banner{animation:slProfileBanner calc(500ms*var(--motion-speed)) var(--motion-ease) both}
+.developer-profile-head{animation:slProfileContent calc(460ms*var(--motion-speed)) var(--motion-ease) 80ms both}
+.developer-profile-body,.developer-profile-page .similar-section{animation:slProfileContent calc(480ms*var(--motion-speed)) var(--motion-ease) 130ms both}
+@keyframes slProfileBanner{from{opacity:0;transform:scale(1.035)}to{opacity:1;transform:none}}
+@keyframes slProfileContent{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.gallery-shot img,.lightbox img{transition:transform calc(500ms*var(--motion-speed)) var(--motion-ease),filter calc(300ms*var(--motion-speed))}
+.gallery-shot:hover img{transform:scale(1.045)}
+.lightbox[open] img{animation:slGalleryIn calc(360ms*var(--motion-speed)) var(--motion-ease) both}
+@keyframes slGalleryIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+.context-menu.motion-context{animation:slContext calc(260ms*var(--motion-speed)) var(--motion-spring) both}
+@keyframes slContext{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:scale(1)}}
+.toast{transform-origin:bottom right}.toast.visible{animation:slToastIn calc(420ms*var(--motion-speed)) var(--motion-spring) both}
+.toast:not(.visible){animation:slToastOut calc(220ms*var(--motion-speed)) ease-in both}
+@keyframes slToastIn{from{opacity:0;transform:translateX(24px) scale(.88)}to{opacity:1;transform:none}}
+@keyframes slToastOut{to{opacity:0;transform:translateX(16px) scale(.94)}}
+select{transition:border-color 180ms,box-shadow 220ms,background-color 180ms}
+::view-transition-old(root){animation:slVtOut calc(220ms*var(--motion-speed)) ease both}
+::view-transition-new(root){animation:slVtIn calc(380ms*var(--motion-speed)) var(--motion-ease) both}
+::view-transition-group(sl-project-cover){animation-duration:calc(460ms*var(--motion-speed));animation-timing-function:var(--motion-ease)}
+@keyframes slVtOut{to{opacity:.4;transform:scale(.995)}}
+@keyframes slVtIn{from{opacity:.25;transform:translateY(8px)}to{opacity:1;transform:none}}
+body[data-motion-mode=off] *,body[data-motion-mode=off] *::before,body[data-motion-mode=off] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+body[data-motion-mode=minimal] *,body[data-motion-mode=minimal] *::before,body[data-motion-mode=minimal] *::after{animation-duration:100ms!important;transition-duration:100ms!important}
+body[data-motion-mode=minimal] .project-card::after,body[data-motion-mode=minimal] .cover-fallback i{display:none}
+body[data-motion-mode=minimal] .hero-media,body[data-motion-mode=minimal] .project-hero>img{animation:none}
+body[data-motion-mode=minimal] .project-card:hover{transform:none}
+body[data-effects=off] .project-card::after,body[data-effects=off] .cover-fallback i,body[data-effects=off] dialog::backdrop{display:none!important}
+body[data-effects=off] .project-card:hover{box-shadow:none}
+body[data-sound=off] *{--sl-sound:off}
+@media(max-width:900px){.project-card:hover{transform:none}.hero-pagination button.active{animation:none}.hero-content{animation-duration:calc(480ms*var(--motion-speed))}}
+@media(prefers-reduced-motion:reduce){*,:before,:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.project-card:hover{transform:none}}
+.context-menu{position:fixed;z-index:120;width:180px;display:flex;flex-direction:column;gap:3px;padding:6px;border:1px solid var(--line);border-radius:12px;background:rgba(18,22,30,.96);box-shadow:0 18px 45px #0009;transform-origin:top left;backdrop-filter:blur(12px)}
+.context-menu button{height:42px;border:0;border-radius:8px;padding:0 10px;background:transparent;text-align:left;color:var(--text)}
+.context-menu button:hover{background:rgba(var(--accent-rgb),.12)}
+select{appearance:auto}
+body[data-motion-mode=cinematic] .hero-showcase{box-shadow:0 28px 80px rgba(0,0,0,.32)}
+body[data-motion-mode=cinematic] .project-card:hover{box-shadow:0 24px 60px rgba(0,0,0,.5)}
+body[data-effects=off] .context-menu{backdrop-filter:none}

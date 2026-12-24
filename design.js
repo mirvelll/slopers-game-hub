@@ -18,7 +18,4 @@ $('detail').addEventListener('click',e=>{const a=e.target.closest('.shots a');if
 gallery.onclick=e=>{const b=e.target.closest('button');if(!b)return;if('close' in b.dataset)gallery.close();else step(+b.dataset.step)};
 gallery.onkeydown=e=>{if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)};
 
-const hue=document.createElement('label');hue.innerHTML='Цвет сайта <input type="color">';document.querySelector('.prefs').append(hue);
-const paint=v=>document.documentElement.style.setProperty('--accent',v);
-const picker=hue.firstElementChild;picker.value=store('slopers-accent')||'#8b63e6';paint(picker.value);picker.oninput=()=>{paint(picker.value);store('slopers-accent',picker.value)};
 render();

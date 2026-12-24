@@ -12,13 +12,13 @@ const store = (key, value) => { try { if (value === undefined) return localStora
 const toast = (message, tone='neutral') => { const region=$('toastRegion'); const el=document.createElement('div'); el.className=`toast ${tone}`; el.innerHTML=`<span class="toast-mark">${tone==='success'?'✓':tone==='error'?'!':'•'}</span><span>${esc(message)}</span>`; region.append(el); requestAnimationFrame(()=>el.classList.add('visible')); setTimeout(()=>{el.classList.remove('visible');setTimeout(()=>el.remove(),220)},3600); };
 
 let data = [
-  {name:'POST-13',emoji:'P',category:'В разработке',releases:[]},
-  {name:'Red Button',emoji:'R',category:'В разработке',releases:[]},
-  {name:'FriendSlop',emoji:'F',category:'В разработке',releases:[]},
-  {name:'Platform of Chaos',emoji:'C',category:'В разработке',releases:[]},
-  {name:'Find the Cola',emoji:'C',category:'В разработке',releases:[]},
-  {name:'Gearshift',emoji:'G',category:'Закрытые',releases:[]},
-  {name:'POST-13 Prealpha 1',emoji:'P',category:'Закрытые',releases:[]}
+  {name:'POST-13',category:'В разработке',releases:[]},
+  {name:'Red Button',category:'В разработке',releases:[]},
+  {name:'FriendSlop',category:'В разработке',releases:[]},
+  {name:'Platform of Chaos',category:'В разработке',releases:[]},
+  {name:'Find the Cola',category:'В разработке',releases:[]},
+  {name:'Gearshift',category:'Закрытые',releases:[]},
+  {name:'POST-13 Prealpha 1',category:'Закрытые',releases:[]}
 ];
 let team = [
   {name:'MIRVEL',role:'Разработчик',bio:'Участник SLOPERS',avatar:'',accent:'#9a79ea'},
@@ -47,6 +47,7 @@ async function loadPublicData() {
 function getLatest(p){ return p.releases?.[0] || null; }
 function isNew(p){ const r=getLatest(p); return !!r && seen[p.name]!==r.version; }
 function accent(p){ return /^#[0-9a-f]{6}$/i.test(p.accent||'') ? p.accent : ['#7c67b8','#4d8c91','#a06d78','#6683a8','#a17b4d','#6f7d69','#755d91'][Math.abs([...p.name].reduce((n,c)=>n+c.charCodeAt(0),0))%7]; }
+function projectMark(p){return esc(p.name.split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase())}
 function coverUrl(p){ return safe(p.cover||p.banner||''); }
 function download(r){ return safe(r?.url) ? `<a class="download-link" href="${esc(safe(r.url))}" target="_blank" rel="noopener noreferrer"><span>↓</span> Скачать сборку</a>` : `<span class="muted small">Сборка не опубликована</span>`; }
 
@@ -70,7 +71,7 @@ function renderHero(){
   hero.dataset.project=p.name;
   const r=getLatest(p);
   hero.style.setProperty('--project-accent',accent(p));
-  hero.innerHTML=`${safe(p.banner||p.cover)?`<img class="hero-media" src="${esc(safe(p.banner||p.cover))}" alt="">`:`<div class="hero-art"><span>${esc(p.emoji||p.name.slice(0,2).toUpperCase())}</span></div>`}
+  hero.innerHTML=`${safe(p.banner||p.cover)?`<img class="hero-media" src="${esc(safe(p.banner||p.cover))}" alt="">`:`<div class="hero-art"><span>${projectMark(p)}</span></div>`}
     <div class="hero-scrim"></div>
     <div class="hero-content">
       <span class="status-pill">${esc(p.category||'Проект')}</span>
@@ -92,7 +93,7 @@ function projectCard(p,index=0){
   const newMark=isNew(p)?'<span class="new-mark">NEW</span>':'';
   return `<article class="project-card" style="--project-accent:${accent(p)}" data-project-index="${data.indexOf(p)}">
     <div class="card-cover" data-open-project="${esc(p.name)}" role="button" tabindex="0" aria-label="Открыть ${esc(p.name)}">
-      ${hasCover?`<img src="${esc(coverUrl(p))}" alt="" loading="lazy">`:`<div class="cover-fallback"><span>${esc(p.emoji||p.name.slice(0,2).toUpperCase())}</span><i></i></div>`}
+      ${hasCover?`<img src="${esc(coverUrl(p))}" alt="" loading="lazy">`:`<div class="cover-fallback"><span>${projectMark(p)}</span><i></i></div>`}
       <div class="cover-gradient"></div>
       <button class="fav-button ${favs.includes(p.name)?'active':''}" data-fav="${esc(p.name)}" aria-label="Избранное">${favs.includes(p.name)?'★':'☆'}</button>
       ${newMark}
@@ -167,7 +168,7 @@ function openProject(p){
   const similar=data.filter(x=>x!==p&&!x.draft&&!x.archived).slice(0,4);
   d.innerHTML=`<div class="project-page">
     <header class="project-hero" style="--project-accent:${accent(p)}">
-      ${safe(p.banner||p.cover)?`<img src="${esc(safe(p.banner||p.cover))}" alt="">`:`<div class="project-art">${esc(p.emoji||p.name.slice(0,2).toUpperCase())}</div>`}
+      ${safe(p.banner||p.cover)?`<img src="${esc(safe(p.banner||p.cover))}" alt="">`:`<div class="project-art">${projectMark(p)}</div>`}
       <div class="project-hero-scrim"></div><button class="project-close" data-close aria-label="Закрыть">×</button>
       <div class="project-hero-content"><span class="status-pill">${esc(p.category||'Проект')}</span><h1>${esc(p.name)}</h1><p>${esc(p.description||'Описание проекта не указано.')}</p><div class="project-hero-actions">${r?download(r):''}<button class="secondary-button" id="copyProjectLink">⧉ Ссылка</button></div></div>
     </header>
@@ -202,7 +203,7 @@ function openSearch(){
   const d=$('searchDialog');
   d.innerHTML=`<div class="dialog-shell"><div class="dialog-head"><div><span class="eyebrow">Быстрый поиск</span><h2>Найти в SLOPERS</h2></div><button data-close>×</button></div><label class="command-search"><span>⌕</span><input id="commandInput" placeholder="Проект, разработчик, версия…" autocomplete="off"></label><div id="commandResults"></div></div>`;
   d.showModal(); const input=$('commandInput');
-  const update=()=>{ const q=input.value.trim().toLowerCase(); const projects=data.filter(p=>`${p.name} ${p.description||''} ${p.platforms||''} ${p.releases?.map(r=>r.version).join(' ')}`.toLowerCase().includes(q)).slice(0,12); $('commandResults').innerHTML=projects.map(p=>`<button class="command-result" data-result="${esc(p.name)}"><span>${esc(p.emoji||p.name.slice(0,2).toUpperCase())}</span><span><strong>${esc(p.name)}</strong><small>${esc(getLatest(p)?.version||p.category||'Проект')}</small></span><b>↗</b></button>`).join('')||'<div class="empty-state inline"><span>⌕</span><p>Совпадений не найдено.</p></div>'; d.querySelectorAll('[data-result]').forEach(b=>b.onclick=()=>{d.close();openProject(data.find(p=>p.name===b.dataset.result));}); };
+  const update=()=>{ const q=input.value.trim().toLowerCase(); const projects=data.filter(p=>`${p.name} ${p.description||''} ${p.platforms||''} ${p.releases?.map(r=>r.version).join(' ')}`.toLowerCase().includes(q)).slice(0,12); $('commandResults').innerHTML=projects.map(p=>`<button class="command-result" data-result="${esc(p.name)}"><span>${projectMark(p)}</span><span><strong>${esc(p.name)}</strong><small>${esc(getLatest(p)?.version||p.category||'Проект')}</small></span><b>↗</b></button>`).join('')||'<div class="empty-state inline"><span>⌕</span><p>Совпадений не найдено.</p></div>'; d.querySelectorAll('[data-result]').forEach(b=>b.onclick=()=>{d.close();openProject(data.find(p=>p.name===b.dataset.result));}); };
   input.oninput=update; d.querySelector('[data-close]').onclick=()=>d.close(); update(); input.focus();
 }
 

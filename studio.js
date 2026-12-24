@@ -85,7 +85,7 @@ function studioProjectForm(){
   <div class="studio-form-actions"><button class="primary-button">${i<0?'Создать проект':'Сохранить проект'}</button>${i>=0?'<button type="button" id="studioDeleteProject" class="danger-button">Удалить проект</button>':''}</div>`;
   const form=document.getElementById('studioProjectForm');
   form.onsubmit=e=>{
-    e.preventDefault();const f=Object.fromEntries(new FormData(form));const q={releases:[],emoji:p.emoji||p.name?.slice(0,1)||'S',...p,...f,name:f.name.trim(),featured:!!f.featured,draft:!!f.draft,archived:!!f.archived};
+    e.preventDefault();const f=Object.fromEntries(new FormData(form));const q={releases:[],...p,...f,name:f.name.trim(),featured:!!f.featured,draft:!!f.draft,archived:!!f.archived};
     if(!q.name)return toast('Укажите название проекта','error');if(data.some((x,j)=>j!==i&&x.name.toLowerCase()===q.name.toLowerCase()))return toast('Название проекта должно быть уникальным','error');
     if(i<0)data.push(q);else data[i]=q;localStorage.setItem('slopers-v1',JSON.stringify(data));studioDirty=true;renderAll();openStudio('projects');toast('Проект сохранён локально','success');
   };

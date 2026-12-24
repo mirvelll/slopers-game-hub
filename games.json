@@ -1,43 +1,36 @@
 [
   {
     "name": "POST-13",
-    "emoji": "🏢",
     "category": "В разработке",
     "releases": []
   },
   {
     "name": "Red Button",
-    "emoji": "🔴",
     "category": "В разработке",
     "releases": []
   },
   {
     "name": "FriendSlop",
-    "emoji": "👾",
     "category": "В разработке",
     "releases": []
   },
   {
     "name": "Platform of Chaos",
-    "emoji": "🎮",
     "category": "В разработке",
     "releases": []
   },
   {
     "name": "Find the Cola",
-    "emoji": "🥤",
     "category": "В разработке",
     "releases": []
   },
   {
     "name": "Gearshift",
-    "emoji": "⚙️",
     "category": "Закрытые",
     "releases": []
   },
   {
     "name": "POST-13 Prealpha 1",
-    "emoji": "📼",
     "category": "Закрытые",
     "releases": []
   }

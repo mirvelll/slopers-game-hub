@@ -26,7 +26,7 @@ function openStudio(tab='dashboard'){
       </div>
     </main>
   </div>`;
-  d.showModal();
+  if(!d.open)d.showModal();
   d.querySelector('#studioClose').onclick=()=>d.close();
   d.querySelector('#studioPreview').onclick=studioPreview;
   d.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>switchStudioTab(b.dataset.tab));
@@ -66,7 +66,7 @@ function studioCategories(){
   return `<div class="studio-section-head"><div><span class="eyebrow">Taxonomy</span><h2>Категории проектов</h2></div></div><div class="category-grid">${categories.map(c=>`<article><span></span><div><strong>${esc(c)}</strong><small>${data.filter(p=>p.category===c).length} проектов</small></div></article>`).join('')}</div><p class="muted">Категории синхронизированы с публичными фильтрами. Смена категории доступна в форме проекта.</p>`;
 }
 function studioSettings(){
-  return `<div class="studio-section-head"><div><span class="eyebrow">Session</span><h2>Настройки Studio</h2></div></div><form id="studioGitForm" class="studio-form"><div class="form-grid"><label>Репозиторий<input name="repo" value="${esc(gh?.repo||localStorage.getItem('slopers-repo')||guessRepo())}" placeholder="owner/repository"></label><label>Fine-grained токен<input name="token" type="password" autocomplete="off" placeholder="Не сохраняется в браузере"></label></div><button class="primary-button">Подключить GitHub</button></form><div class="studio-preview-card"><div><span class="eyebrow">Safety</span><h3>Публикация защищена</h3><p>Перед изменением каталогов проверяется актуальный SHA ветки и правка токена не сохраняется.</p></div><button id="studioPublish" class="primary-button">Предпросмотр публикации</button></div>`;
+  return `<div class="studio-section-head"><div><span class="eyebrow">Session</span><h2>Настройки Studio</h2></div></div>${gh?`<div class="studio-account"><img src="${esc(gh.user.avatar_url)}" alt=""><div><strong>${esc(gh.user.login)}</strong><p>GitHub: доступ к записи в репозиторий</p></div><button id="studioLogout" class="secondary-button">Выйти</button></div>`:`<p>Локальный режим: изменения не публикуются.</p>`}<div class="studio-help"><details><summary>Как подключить GitHub и зачем это нужно?</summary><p>GitHub хранит каталог игр и файлы сайта. Подключение позволяет публиковать изменения для всех посетителей.</p><ol><li>Владелец добавляет ваш GitHub-аккаунт в Collaborators с правом записи.</li><li>Создайте <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">fine-grained токен</a> только для нужного репозитория с Contents: Read and write.</li><li>Введите репозиторий и свой токен ниже. Не передавайте токен другим людям.</li></ol><p>Для личного репозитория у приглашённых пользователей могут быть ограничения fine-grained токенов. Используйте организацию GitHub при необходимости.</p></details></div><form id="studioGitForm" class="studio-form"><div class="form-grid"><label>Репозиторий<input name="repo" value="${esc(gh?.repo||localStorage.getItem('slopers-repo')||guessRepo())}" placeholder="owner/repository"></label><label>Fine-grained токен<input name="token" type="password" autocomplete="off" placeholder="Не сохраняется в браузере"></label></div><button class="primary-button">Подключить GitHub</button></form><div class="studio-preview-card"><div><span class="eyebrow">Safety</span><h3>Публикация защищена</h3><p>Перед изменением каталогов проверяется актуальный SHA ветки и правка токена не сохраняется.</p></div><button id="studioPublish" class="primary-button">Предпросмотр публикации</button></div>`;
 }
 
 function escField(v){return esc(v??'')}
@@ -119,7 +119,8 @@ function bindStudioForms(){
   if(d.querySelector('#studioProjectSelect')){d.querySelector('#studioProjectSelect').onchange=studioProjectForm;studioProjectForm()}
   if(d.querySelector('#studioReleaseProject')){d.querySelector('#studioReleaseProject').onchange=studioReleaseForm;studioReleaseForm()}
   if(d.querySelector('#studioTeamSelect')){d.querySelector('#studioTeamSelect').onchange=studioTeamForm;studioTeamForm()}
-  d.querySelector('#studioGitForm')?.addEventListener('submit',connectStudioGit);
+  d.querySelector('#studioGitForm').onsubmit=connectStudioGit;
+  const logout=d.querySelector('#studioLogout');if(logout)logout.onclick=()=>{gh=null;openStudio('settings');toast('Вы вышли из GitHub','success')};
   d.querySelector('#studioPublish')?.addEventListener('click',publishStudioPreview);
   d.querySelector('#openGitHubConnect')?.addEventListener('click',()=>switchStudioTab('settings'));
   bindStudioMedia();
@@ -140,7 +141,7 @@ async function githubApi(path,opt={},token=gh?.token){
 async function connectStudioGit(e){
   e.preventDefault();const f=new FormData(e.target),repo=String(f.get('repo')).trim(),token=String(f.get('token')).trim();
   if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||!token)return toast('Укажите owner/repository и fine-grained токен','error');
-  try{const info=await githubApi(repo,{},token);if(!info.permissions?.push)throw Error('У аккаунта нет прав записи');const remoteGames=await remoteJson(repo,'games.json',token),remoteTeam=await remoteJson(repo,'team.json',token);if(remoteGames.json)data=remoteGames.json;if(remoteTeam.json)team=remoteTeam.json;gh={repo,token,branch:info.default_branch,sha:{'games.json':remoteGames.sha,'team.json':remoteTeam.sha}};studioStore('slopers-repo',repo);studioDirty=false;renderAll();openStudio('settings');toast('GitHub подключён','success')}catch(err){toast(err.message,'error')}
+  try{if(studioDirty&&!confirm('Подключение заменит текущие локальные изменения удалённым каталогом. Продолжить?'))return;const identity=await fetch('https://api.github.com/user',{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'},cache:'no-store'});if(!identity.ok)throw Error('Не удалось подтвердить GitHub-аккаунт');const user=await identity.json();const info=await githubApi(repo,{},token);if(!info.permissions?.push)throw Error('У аккаунта нет прав записи');const remoteGames=await remoteJson(repo,'games.json',token),remoteTeam=await remoteJson(repo,'team.json',token);if(remoteGames.json)data=remoteGames.json;if(remoteTeam.json)team=remoteTeam.json;gh={repo,token,user,branch:info.default_branch,sha:{'games.json':remoteGames.sha,'team.json':remoteTeam.sha}};studioStore('slopers-repo',repo);studioDirty=false;renderAll();openStudio('settings');toast('GitHub подключён','success')}catch(err){toast(err.message,'error')}
 }
 async function remoteJson(repo,path,token){
   try{const f=await githubApi(repo+'/contents/'+path,{},token);const json=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(f.content.replace(/\s/g,'')),c=>c.charCodeAt(0))));return{sha:f.sha,json}}catch(e){if(String(e.message).includes('404'))return{};throw e}
@@ -158,7 +159,7 @@ async function publishCatalog(){
     const tree=await post('/git/trees',{base_tree:base,tree:[['games.json',data.filter(p=>!p.draft)],['team.json',team]].map(([path,obj])=>({path,mode:'100644',type:'blob',content:JSON.stringify(obj,null,2)}))});
     const commit=await post('/git/commits',{message:'Studio 0.7: обновление каталога',tree:tree.sha,parents:[head]});
     await githubApi(gh.repo+'/git/refs/heads/'+gh.branch,{method:'PATCH',body:JSON.stringify({sha:commit.sha,force:false})});
-    studioDirty=false;toast('Каталог опубликован','success');
+    for(const file of ['games.json','team.json']){gh.sha[file]=(await remoteJson(gh.repo,file+'?ref='+encodeURIComponent(gh.branch),gh.token)).sha}studioDirty=false;toast('Каталог опубликован','success');
   }catch(e){toast(e.message,'error')}
 }
 

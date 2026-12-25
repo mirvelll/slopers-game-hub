@@ -41,6 +41,7 @@ function validateTeam(x) {
 async function loadPublicData() {
   try { const r=await fetch('./games.json',{cache:'no-store'}); if(r.ok) data=validateCatalog(await r.json()); } catch {}
   try { const r=await fetch('./team.json',{cache:'no-store'}); if(r.ok) team=validateTeam(await r.json()); } catch {}
+  if(store('slopers-dirty')==='1'){try{const a=store('slopers-v1'),b=store('slopers-team');if(a)data=validateCatalog(JSON.parse(a));if(b)team=validateTeam(JSON.parse(b))}catch{}}
   renderAll();
 }
 
@@ -165,16 +166,16 @@ function openProjectByName(name){
 
 function openProject(p){
   const d=$('projectDialog'), r=getLatest(p), shots=String(p.shots||'').split('\n').map(safe).filter(Boolean);
-  const similar=data.filter(x=>x!==p&&!x.draft&&!x.archived).slice(0,4);
+  const related=data.filter(x=>x!==p&&!x.draft&&!x.archived&&(String(p.related||'').split('\n').map(v=>v.trim().toLowerCase()).includes(x.name.toLowerCase())||String(x.related||'').split('\n').map(v=>v.trim().toLowerCase()).includes(p.name.toLowerCase())));const similar=data.filter(x=>x!==p&&!x.draft&&!x.archived&&!related.includes(x)).slice(0,4);
   d.innerHTML=`<div class="project-page">
     <header class="project-hero" style="--project-accent:${accent(p)}">
       ${safe(p.banner||p.cover)?`<img src="${esc(safe(p.banner||p.cover))}" alt="">`:`<div class="project-art">${projectMark(p)}</div>`}
       <div class="project-hero-scrim"></div><button class="project-close" data-close aria-label="Закрыть">×</button>
-      <div class="project-hero-content"><span class="status-pill">${esc(p.category||'Проект')}</span><h1>${esc(p.name)}</h1><p>${esc(p.description||'Описание проекта не указано.')}</p><div class="project-hero-actions">${r?download(r):''}<button class="secondary-button" id="copyProjectLink">⧉ Ссылка</button></div></div>
+      <div class="project-hero-content"><span class="status-pill">${esc(p.category||'Проект')}</span><h1>${esc(p.name)}</h1><p>${esc((p.description||'Описание проекта не указано.').split('\n')[0].slice(0,180))}</p><div class="project-hero-actions">${typeof gh!=='undefined'&&gh?'<button class="secondary-button" id="editCurrentProject">✎ Редактировать проект</button>':''}${r?download(r):''}<button class="secondary-button" id="copyProjectLink">⧉ Ссылка</button></div></div>
     </header>
     <div class="project-layout">
       <div class="project-main">
-        <section><span class="eyebrow">О проекте</span><h2>${esc(p.name)}</h2><p class="project-description">${esc(p.description||'Описание проекта не указано.')}</p></section>
+        <section><span class="eyebrow">О проекте</span><h2>${esc(p.name)}</h2><div class="project-description">${projectDescription(p.description)}</div></section>
         ${shots.length?`<section><div class="section-heading compact"><div><span class="eyebrow">Media</span><h2>Галерея</h2></div></div><div class="gallery-grid">${shots.slice(0,12).map(u=>`<button class="gallery-shot" data-shot="${esc(u)}"><img src="${esc(u)}" alt="Скриншот ${esc(p.name)}" loading="lazy"></button>`).join('')}</div></section>`:''}
         ${p.requirements||p.platforms||p.roadmap?`<section class="project-details">${p.platforms?`<article><span class="eyebrow">Платформы</span><h3>${esc(p.platforms)}</h3></article>`:''}${p.requirements?`<article><span class="eyebrow">Системные требования</span><p>${esc(p.requirements)}</p></article>`:''}${p.roadmap?`<article><span class="eyebrow">Разработка</span><p>${esc(p.roadmap)}</p></article>`:''}</section>`:''}
         ${p.releases?.length?`<section><span class="eyebrow">История</span><h2>Версии</h2><div class="version-timeline">${p.releases.map(x=>`<article><time>${esc(x.date||'Дата не указана')}</time><div><h3>${esc(x.version||'Без номера')}</h3><p>${esc(x.notes||'Описание изменений не указано.')}</p>${download(x)}</div></article>`).join('')}</div></section>`:''}
@@ -184,11 +185,12 @@ function openProject(p){
         ${p.trailer||p.bugs?`<section><span class="eyebrow">Ссылки</span>${safe(p.trailer)?`<a href="${esc(safe(p.trailer))}" target="_blank" rel="noopener noreferrer">▶ Трейлер</a>`:''}${safe(p.bugs)?`<a href="${esc(safe(p.bugs))}" target="_blank" rel="noopener noreferrer">Сообщить о баге ↗</a>`:''}</section>`:''}
       </aside>
     </div>
+    ${related.length?`<section class="similar-section"><h2>Связанные проекты</h2><div class="project-grid">${related.map(x=>projectCard(x)).join('')}</div></section>`:''}
     ${similar.length?`<section class="similar-section"><div class="section-heading compact"><div><span class="eyebrow">Ещё проекты</span><h2>Похожие проекты</h2></div></div><div class="project-grid">${similar.map(x=>projectCard(x)).join('')}</div></section>`:''}
   </div>`;
   d.showModal();
   history.replaceState(null,'',location.pathname+`#game=${encodeURIComponent(p.name)}`);
-  d.querySelector('[data-close]').onclick=()=>closeProject();
+  d.querySelector('[data-close]').onclick=()=>closeProject();d.querySelector('#editCurrentProject')?.addEventListener('click',()=>{closeProject();openStudio('projects');document.getElementById('studioProjectSelect').value=String(data.indexOf(p));studioProjectForm()});
   d.querySelector('#copyProjectLink')?.addEventListener('click',()=>navigator.clipboard?.writeText(location.origin+location.pathname+`#game=${encodeURIComponent(p.name)}`).then(()=>toast('Ссылка скопирована','success')).catch(()=>toast('Не удалось скопировать','error')));
   d.querySelectorAll('[data-shot]').forEach(b=>b.onclick=()=>openLightbox(b.dataset.shot,shots));
 }
@@ -247,3 +249,5 @@ async function init(){
   else showPage('home');
 }
 init();
+
+function projectDescription(value){return String(value||'Описание проекта не указано.').split('\n').map(line=>{const t=esc(line).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');if(/^#{1,3} /.test(line))return '<h3>'+t.replace(/^#{1,3} /,'')+'</h3>';if(/^[-*] /.test(line))return '<p class="description-bullet">• '+t.slice(2)+'</p>';return line.trim()?'<p>'+t+'</p>':'<div class="description-space"></div>'}).join('')}

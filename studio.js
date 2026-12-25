@@ -291,11 +291,25 @@ function bindStudioPicker(form,id,image,multiple,onDone){const root=form.querySe
 async function studioLargeUpload(session,file,status){
  const tag='slopers-build-'+Date.now()+'-'+crypto.randomUUID();
  const release=await githubApi(session.repo+'/releases',{method:'POST',body:JSON.stringify({tag_name:tag,target_commitish:session.branch,name:file.name,body:'Файл сборки SLOPERS Studio',draft:true,prerelease:true})},session.token);
+ const base=session.repo+'/releases/'+release.id;
+ const check=()=>{if(gh!==session)throw Error('Сессия изменилась')};
  try{
- const url=new URL(release.upload_url.split('{')[0]);if(url.origin!=='https://uploads.github.com')throw Error('Неверный адрес загрузки');url.searchParams.set('name',file.name);
- const asset=await new Promise((resolve,reject)=>{const x=new XMLHttpRequest();x.open('POST',url.href);x.setRequestHeader('Authorization','Bearer '+session.token);x.setRequestHeader('Content-Type','application/octet-stream');x.upload.onprogress=e=>{if(e.lengthComputable)status.textContent='Загрузка '+file.name+' · '+Math.round(e.loaded/e.total*100)+'%'};x.onerror=()=>reject(Error('Ошибка сети или ограничение браузера. Используйте ручной GitHub Release.'));x.onload=()=>{if(x.status!==201)return reject(Error('GitHub upload: '+x.status));try{resolve(JSON.parse(x.responseText))}catch(e){reject(e)}};x.send(file)});
- if(gh!==session)throw Error('Сессия изменилась');await githubApi(session.repo+'/releases/'+release.id,{method:'PATCH',body:JSON.stringify({draft:false,prerelease:true,make_latest:'false'})},session.token);return asset.browser_download_url;
- }catch(e){throw Error(e.message+'; черновик релиза '+tag+' оставлен в GitHub для проверки')}
+ const url=new URL(release.upload_url.split('{')[0]);if(url.origin!=='https://uploads.github.com')throw Error('Неверный адрес загрузки');
+ const name=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');url.searchParams.set('name',name);
+ const upload=()=>new Promise((resolve,reject)=>{const x=new XMLHttpRequest();x.open('POST',url.href);x.setRequestHeader('Authorization','Bearer '+session.token);x.setRequestHeader('Content-Type','application/octet-stream');x.timeout=30*60*1000;x.upload.onprogress=e=>{if(e.lengthComputable)status.textContent='Загрузка '+file.name+' · '+Math.round(e.loaded/e.total*100)+'%'};x.onerror=()=>reject(Object.assign(Error('Сеть/CORS: браузер не получил ответ uploads.github.com'),{retry:true}));x.ontimeout=()=>reject(Object.assign(Error('Истекло время загрузки'),{retry:true}));x.onabort=()=>reject(Error('Загрузка отменена'));x.onload=()=>{if(x.status!==201)return reject(Object.assign(Error('GitHub upload: HTTP '+x.status),{retry:x.status>=500||x.status===422||x.status===429}));try{resolve(JSON.parse(x.responseText))}catch(e){reject(Object.assign(Error('Не удалось прочитать ответ GitHub'),{retry:true}))}};x.send(file)});
+ let asset;
+ for(let attempt=0;attempt<3;attempt++){
+ check();try{asset=await upload();break}catch(e){if(!e.retry)throw e;
+ // A failed response does not prove that the upload failed. Inspect the same draft first.
+ const assets=await githubApi(base+'/assets?per_page=100',{},session.token);check();
+ asset=assets.find(a=>a.name===name&&a.state==='uploaded'&&a.size===file.size);if(asset)break;
+ if(attempt===2)throw e;
+ for(const a of assets.filter(a=>a.name===name&&a.state==='starter')){check();const r=await fetch('https://api.github.com/repos/'+session.repo+'/releases/assets/'+a.id,{method:'DELETE',headers:{Authorization:'Bearer '+session.token,Accept:'application/vnd.github+json'}});if(!r.ok&&r.status!==404)throw Error('Не удалось очистить незавершённый файл: HTTP '+r.status)}
+ status.textContent='Повтор загрузки '+(attempt+2)+' из 3';await new Promise(r=>setTimeout(r,1500*(attempt+1)));
+ }}
+ if(!asset?.browser_download_url||asset.size!==file.size)throw Error('GitHub не подтвердил размер файла');
+ check();try{await githubApi(base,{method:'PATCH',body:JSON.stringify({draft:false,prerelease:true,make_latest:'false'})},session.token)}catch(e){const current=await githubApi(base,{},session.token);if(current.draft!==false)throw e}return asset.browser_download_url;
+ }catch(e){throw Error(e.message+'; релиз '+tag+' сохранён для проверки: GitHub → Releases. Не создавайте повторный релиз вручную, пока не проверите этот.')}
 }
 
 function resolveCatalogConflict(file,remote,local){return new Promise(resolve=>{

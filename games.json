@@ -1,40 +1,5 @@
 [
   {
-    "name": "POST-13",
-    "category": "В разработке",
-    "releases": []
-  },
-  {
-    "name": "Red Button",
-    "category": "В разработке",
-    "releases": []
-  },
-  {
-    "name": "FriendSlop",
-    "category": "В разработке",
-    "releases": []
-  },
-  {
-    "name": "Platform of Chaos",
-    "category": "В разработке",
-    "releases": []
-  },
-  {
-    "name": "Find the Cola",
-    "category": "В разработке",
-    "releases": []
-  },
-  {
-    "name": "Gearshift",
-    "category": "Закрытые",
-    "releases": []
-  },
-  {
-    "name": "POST-13 Prealpha 1",
-    "category": "Закрытые",
-    "releases": []
-  },
-  {
     "releases": [
       {
         "version": "0.6.0",

@@ -33,5 +33,32 @@
     "name": "POST-13 Prealpha 1",
     "category": "Закрытые",
     "releases": []
+  },
+  {
+    "releases": [
+      {
+        "version": "0.6.0",
+        "date": "2026-12-25",
+        "author": "mirvelll",
+        "size": "7.65 МБ",
+        "url": "https://raw.githubusercontent.com/mirvelll/slopers-game-hub/main/builds/1798164567163-xd3rlbi-absolutechaos-0.6.0.jar",
+        "notes": ""
+      }
+    ],
+    "name": "Absolute Chaos",
+    "accent": "#ff5e29",
+    "category": "В разработке",
+    "platforms": "Windows",
+    "description": "# ABSOLUTE CHAOS\n\n**Обычный Minecraft? Забудь.**\n\nABSOLUTE CHAOS — масштабная модификация, превращающая привычное выживание в непредсказуемое приключение, где даже самый обычный день может закончиться полным безумием.\n\nНеожиданные события, странные существа, абсурдные ситуации, аномалии и испытания заставят тебя постоянно адаптироваться к происходящему. Никогда не знаешь, что случится дальше.\n\n### Особенности проекта\n\n- Случайные и непредсказуемые события.\n- Необычные игровые ситуации и испытания.\n- Атмосфера безумия, юмора и опасности.\n- Одиночная и совместная игра.\n- Развивающаяся система хаоса.\n- Совместимость с CHAOS LINK.\n\nABSOLUTE CHAOS создаётся как самостоятельный мод, который будет постепенно расширяться новыми механиками, событиями и возможностями.\n\nПри совместном использовании с CHAOS LINK в будущем планируется расширенное взаимодействие с внешними сообществами и системами управления событиями.\n\n**Ожидай неожиданного.**\n\n*Проект находится в активной разработке. Некоторые описанные возможности могут появиться в будущих обновлениях.*\n\nDeveloped by SLOPERS.",
+    "cover": "https://raw.githubusercontent.com/mirvelll/slopers-game-hub/main/assets/studio/1798164541881-p5fzh0w-Gemini_Generated_Image.jpeg",
+    "banner": "https://raw.githubusercontent.com/mirvelll/slopers-game-hub/main/assets/studio/1798164548338-w4i36ld-Gemini_Generated_Image__1_.jpeg",
+    "trailer": "",
+    "bugs": "",
+    "shots": "",
+    "requirements": "",
+    "roadmap": "",
+    "featured": false,
+    "draft": false,
+    "archived": false
   }
 ]

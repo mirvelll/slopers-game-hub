@@ -134,12 +134,15 @@ function studioReleaseForm(){
   };
   document.getElementById('studioDeleteRelease')?.addEventListener('click',()=>{if(confirm('Удалить эту сборку из проекта?')){p.releases.splice(ri,1);localStorage.setItem('slopers-v1',JSON.stringify(data));markDirty(true);renderAll();openStudio('releases')}});
 }
+function isStudioOwner(){return !!gh&&gh.user.login.toLowerCase()===gh.repo.split('/')[0].toLowerCase()}
+function canEditTeam(t){return !!gh&&(isStudioOwner()||String(t.githubId)===String(gh.user.id))}
 function studioTeamForm(){
   const i=Number(document.getElementById('studioTeamSelect')?.value||0),t=team[i]||{};
   document.getElementById('studioTeamForm').innerHTML=`<div class="form-grid"><label>Имя<input name="name" value="${escField(t.name)}" required></label><label>Роль<input name="role" value="${escField(t.role)}"></label><label>Акцент<input name="accent" type="color" value="${/^#[0-9a-f]{6}$/i.test(t.accent||'')?t.accent:'#78a4cf'}"></label><label>Социальная ссылка<input name="social" type="url" value="${escField(t.social)}"></label><label class="wide">О себе<textarea name="bio" rows="4">${escField(t.bio)}</textarea></label><label>Аватар<input name="avatar" type="url" value="${escField(t.avatar)}"></label><label>Баннер<input name="banner" type="url" value="${escField(t.banner)}"></label></div><div class="studio-form-actions"><button class="primary-button">${i<0?'Создать профиль':'Сохранить профиль'}</button>${i>=0?'<button type="button" id="studioDeleteTeam" class="danger-button">Удалить профиль</button>':''}</div>`;
   const form=document.getElementById('studioTeamForm');
-  form.onsubmit=e=>{e.preventDefault();if(!gh|| (i>=0&&String(t.githubId)!==String(gh.user.id)) || (i<0&&team.some(x=>String(x.githubId)===String(gh.user.id))))return toast('Можно редактировать только собственный GitHub-профиль','error');const f=Object.fromEntries(new FormData(form));f.githubId=gh.user.id;f.githubLogin=gh.user.login;f.name=f.name.trim();if(!f.name)return toast('Укажите имя','error');if(team.some((x,j)=>j!==i&&x.name.toLowerCase()===f.name.toLowerCase()))return toast('Имя профиля должно быть уникальным','error');if(i<0)team.push(f);else team[i]={...team[i],...f};localStorage.setItem('slopers-team',JSON.stringify(team));markDirty(true);renderAll();openStudio('team');toast('Профиль сохранён','success')};
-  document.getElementById('studioDeleteTeam')?.addEventListener('click',()=>{if(gh&&String(t.githubId)===String(gh.user.id)&&confirm('Удалить свой профиль разработчика?')){team.splice(i,1);localStorage.setItem('slopers-team',JSON.stringify(team));markDirty(true);renderAll();openStudio('team')}});
+  if(i>=0&&!canEditTeam(t)){form.querySelectorAll('input,textarea,button').forEach(el=>el.disabled=true);form.insertAdjacentHTML('afterbegin','<p>Этот профиль может изменить его владелец или владелец репозитория.</p>');}
+  form.onsubmit=e=>{e.preventDefault();if(!gh|| (i>=0&&!canEditTeam(t)) || (i<0&&team.some(x=>String(x.githubId)===String(gh.user.id))))return toast('Можно редактировать только собственный GitHub-профиль','error');const f=Object.fromEntries(new FormData(form));if(i<0||!isStudioOwner()||String(t.githubId)===String(gh.user.id)){f.githubId=gh.user.id;f.githubLogin=gh.user.login;}else if(!t.githubId&&String(t.githubLogin||t.name).toLowerCase()===gh.user.login.toLowerCase()){f.githubId=gh.user.id;f.githubLogin=gh.user.login;}f.name=f.name.trim();if(!f.name)return toast('Укажите имя','error');if(team.some((x,j)=>j!==i&&x.name.toLowerCase()===f.name.toLowerCase()))return toast('Имя профиля должно быть уникальным','error');if(i<0)team.push(f);else team[i]={...team[i],...f};localStorage.setItem('slopers-team',JSON.stringify(team));markDirty(true);renderAll();openStudio('team');toast('Профиль сохранён','success')};
+  document.getElementById('studioDeleteTeam')?.addEventListener('click',()=>{if(canEditTeam(t)&&confirm('Удалить свой профиль разработчика?')){team.splice(i,1);localStorage.setItem('slopers-team',JSON.stringify(team));markDirty(true);renderAll();openStudio('team')}});
 }
 function bindStudioForms(){
   const d=studioDialog();
@@ -190,6 +193,8 @@ function publishStudioPreview(){
   
   publishCatalog();
 }
+function catalogCanonical(v){if(Array.isArray(v))return v.map(catalogCanonical);if(v&&typeof v==='object')return Object.fromEntries(Object.keys(v).sort().map(k=>[k,catalogCanonical(v[k])]));return v}
+function catalogEqual(a,b){return JSON.stringify(catalogCanonical(a))===JSON.stringify(catalogCanonical(b))}
 async function publishCatalog(){
   if(publishing)return toast('Публикация уже выполняется');if(!gh)return toast('Подключите GitHub','error');publishing=true;const session=gh;
   const snapshot=JSON.stringify([data,team]);
@@ -202,7 +207,7 @@ async function publishCatalog(){
     const writes={};
     for(const file of Object.keys(payload)){
       const remote=await remoteJson(session.repo,file+'?ref='+head,session.token);
-      if(JSON.stringify(remote.json)===JSON.stringify(payload[file]))continue;
+      if(catalogEqual(remote.json,payload[file]))continue;
       writes[file]=payload[file];
       if(remote.sha!==session.sha[file] || !Object.prototype.hasOwnProperty.call(session.sha,file)){
         const approved=await resolveCatalogConflict(file,remote.json,payload[file]);
@@ -213,14 +218,14 @@ async function publishCatalog(){
     if(Object.keys(writes).length){
     const base=(await api('/git/commits/'+head)).tree.sha;
     const tree=await post('/git/trees',{base_tree:base,tree:Object.entries(writes).map(([path,obj])=>({path,mode:'100644',type:'blob',content:JSON.stringify(obj,null,2)}))});
-    const commit=await post('/git/commits',{message:'Studio 0.11.5: обновление каталога',tree:tree.sha,parents:[head]});
+    const commit=await post('/git/commits',{message:'Studio 0.11.6: обновление каталога',tree:tree.sha,parents:[head]});
     if(gh!==session)throw Error('Сессия изменилась');
     await api('/git/refs/heads/'+session.branch.split('/').map(encodeURIComponent).join('/'),{method:'PATCH',body:JSON.stringify({sha:commit.sha,force:false})});
     }
     const verified={};
     for(const file of Object.keys(payload)){
       const remote=await remoteJson(session.repo,file+'?ref='+encodeURIComponent(session.branch),session.token);
-      if(JSON.stringify(remote.json)!==JSON.stringify(payload[file]))throw Error('GitHub не подтвердил содержимое '+file);
+      if(!catalogEqual(remote.json,payload[file]))throw Error('GitHub не подтвердил содержимое '+file);
       verified[file]=remote.sha;
     }
     if(gh!==session)throw Error('Сессия изменилась после публикации');
@@ -276,7 +281,8 @@ async function studioLargeUpload(session,file,status){
 
 function resolveCatalogConflict(file,remote,local){return new Promise(resolve=>{
  const d=document.createElement('dialog');d.className='studio-preview-dialog conflict-dialog';
- d.innerHTML=`<div class="dialog-shell"><h2>Изменения в ${esc(file)}</h2><p>GitHub и локальный каталог различаются или исходная версия неизвестна. Проверьте обе версии. При публикации локальная версия заменит этот файл.</p><div class="conflict-grid"><label>GitHub<textarea readonly></textarea></label><label>Локально<textarea readonly></textarea></label></div><div class="studio-form-actions"><button data-backup class="secondary-button">Скачать обе версии</button><button data-cancel class="secondary-button">Отмена</button><button data-apply class="primary-button">Использовать локальную версию</button></div></div>`;
+ d.innerHTML=`<div class="dialog-shell"><h2>Изменения в ${esc(file)}</h2><p>GitHub и локальный каталог различаются или исходная версия неизвестна. Проверьте обе версии. Кнопка «Опубликовать локальную версию» подтверждает замену этого файла. Резервная копия необязательна.</p><div class="conflict-grid"><label>GitHub<textarea readonly></textarea></label><label>Локально<textarea readonly></textarea></label></div><div class="studio-form-actions"><button data-backup class="secondary-button">Скачать обе версии</button><button data-cancel class="secondary-button">Отмена</button><button data-apply class="primary-button">Опубликовать локальную версию</button></div></div>`;
+ const removed=Array.isArray(remote)&&Array.isArray(local)?remote.filter(x=>!local.some(y=>y.name===x.name)).map(x=>x.name):[];if(removed.length){const note=document.createElement('p');note.textContent='Будут удалены из каталога: '+removed.join(', ');d.querySelector('.conflict-grid').before(note);}
  const fields=d.querySelectorAll('textarea');fields[0].value=JSON.stringify(remote,null,2);fields[1].value=JSON.stringify(local,null,2);
  let accepted=false;d.addEventListener('close',()=>{d.remove();resolve(accepted)},{once:true});
  d.querySelector('[data-cancel]').onclick=()=>d.close();d.querySelector('[data-apply]').onclick=()=>{accepted=true;d.close()};

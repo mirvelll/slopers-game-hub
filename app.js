@@ -132,7 +132,8 @@ function renderTeam(){
       ${safe(t.social)?`<a href="${esc(safe(t.social))}" target="_blank" rel="noopener noreferrer">Социальная ссылка <span>↗</span></a>`:''}
     </article>`;
   }).join('');
-  $('teamGrid').innerHTML=cards||`<div class="empty-state wide"><span>◎</span><h3>Команда пока не заполнена</h3><p>Профили добавляются в Studio.</p></div>`;
+  $('teamGrid').innerHTML=(typeof gh!=='undefined'&&gh?'<div class="team-manage wide"><button class="secondary-button" id="manageTeam">Управление командой</button></div>':'')+(cards||`<div class="empty-state wide"><span>◎</span><h3>Команда пока не заполнена</h3><p>Профили добавляются в Studio.</p></div>`);
+  $('manageTeam')?.addEventListener('click',()=>openStudio('team'));
   $('homeTeam').innerHTML=team.slice(0,4).map((t,i)=>`<button class="team-mini-card" data-team-index="${i}"><span class="mini-avatar">${safe(t.avatar)?`<img src="${esc(safe(t.avatar))}" alt="">`:esc(t.name.slice(0,2).toUpperCase())}</span><span><strong>${esc(t.name)}</strong><small>${esc(t.role||'Разработчик')}</small></span><b>›</b></button>`).join('')||'<p class="muted">Профили пока не добавлены.</p>';
 }
 
@@ -150,7 +151,7 @@ function renderNavCounts(){
 
 function showPage(name){
   document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===`page-${name}`));
-  document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===name));
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===name&&(name!=='library'||(b.dataset.category||'Все проекты')===filter)));
   $('sectionName').textContent=({home:'Главная',library:'Библиотека',team:'Команда',updates:'Обновления'})[name]||name;
   history.replaceState(null,'',location.pathname+'#'+name);
   if(name==='library') renderLibrary();
@@ -171,7 +172,7 @@ function openProject(p){
     <header class="project-hero" style="--project-accent:${accent(p)}">
       ${safe(p.banner||p.cover)?`<img src="${esc(safe(p.banner||p.cover))}" alt="">`:`<div class="project-art">${projectMark(p)}</div>`}
       <div class="project-hero-scrim"></div><button class="project-close" data-close aria-label="Закрыть">×</button>
-      <div class="project-hero-content"><span class="status-pill">${esc(p.category||'Проект')}</span><h1>${esc(p.name)}</h1><p>${esc((p.description||'Описание проекта не указано.').split('\n')[0].slice(0,180))}</p><div class="project-hero-actions">${typeof gh!=='undefined'&&gh?'<button class="secondary-button" id="editCurrentProject">✎ Редактировать проект</button>':''}${r?download(r):''}<button class="secondary-button" id="copyProjectLink">⧉ Ссылка</button></div></div>
+      <div class="project-hero-content"><span class="status-pill">${esc(p.category||'Проект')}</span><h1>${esc(p.name)}</h1><p>${esc((p.description||'Описание проекта не указано.').split('\n')[0].slice(0,180))}</p><div class="project-hero-actions">${r?download(r):''}<button class="secondary-button" id="copyProjectLink">⧉ Ссылка</button></div></div>
     </header>
     <div class="project-layout">
       <div class="project-main">
@@ -234,13 +235,13 @@ function openDeveloper(t){
   d.getAnimations().forEach(a=>a.cancel());d.classList.remove('closing');if(!d.open)d.showModal();d.oncancel=e=>{e.preventDefault();closeProject()};d.querySelector('[data-close]').onclick=()=>closeProject();
 }
 
-document.querySelectorAll('.nav-item').forEach(b=>b.onclick=()=>showPage(b.dataset.page));
+
 
 $('mobileMenu').onclick=()=>document.querySelector('.sidebar').classList.toggle('open');
 $('quickSearch').onclick=openSearch;$('topSearch').onclick=openSearch;
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openSearch()}if(e.key==='Escape'&&document.querySelector('.sidebar.open'))document.querySelector('.sidebar').classList.remove('open')});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.card-cover')){e.preventDefault();openProject(data.find(p=>p.name===e.target.dataset.openProject))}});
-$('librarySearch').oninput=renderLibrary;$('categoryFilter').onchange=e=>{filter=e.target.value;renderLibrary()};
+$('librarySearch').oninput=renderLibrary;$('categoryFilter').onchange=e=>{filter=e.target.value;showPage('library')};
 $('librarySort').onchange=renderLibrary;$('favoritesFilter').onclick=()=>{onlyFav=!onlyFav;$('favoritesFilter').classList.toggle('active',onlyFav);renderLibrary()};
 document.querySelectorAll('button[data-view]').forEach(b=>b.onclick=()=>{libraryView=b.dataset.view;document.querySelectorAll('button[data-view]').forEach(x=>x.classList.toggle('active',x===b));renderLibrary()});
 

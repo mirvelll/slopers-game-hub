@@ -203,10 +203,13 @@
     const menu=document.createElement('div');
     menu.className='context-menu motion-context';
     menu.innerHTML='<button data-context="open">Открыть проект</button><button data-context="favorite">Избранное</button><button data-context="copy">Скопировать ссылку</button>';
-    if(typeof gh!=='undefined'&&gh)menu.insertAdjacentHTML('beforeend','<button data-context="edit">Редактировать проект</button>');
+    if(typeof gh!=='undefined'&&gh)menu.insertAdjacentHTML('beforeend','<button data-context="update">Выпустить обновление</button><button data-context="files">Добавить файл к основной версии</button><button data-context="edit">Редактировать проект</button>');
     menu.style.left=Math.max(0,Math.min(e.clientX,innerWidth-210))+'px';menu.style.top=Math.max(0,Math.min(e.clientY,innerHeight-200))+'px';
     document.body.append(menu);
+    menu.style.top=Math.max(0,Math.min(e.clientY,innerHeight-menu.offsetHeight-8))+'px';
     const close=()=>menu.remove();
+    menu.querySelector('[data-context=update]')?.addEventListener('click',()=>{close();quickBuild(+card.dataset.projectIndex)});
+    menu.querySelector('[data-context=files]')?.addEventListener('click',()=>{close();quickBuild(+card.dataset.projectIndex,'files')});
     menu.querySelector('[data-context=edit]')?.addEventListener('click',()=>{close();const i=+card.dataset.projectIndex;if(!gh||!data[i])return;closeProject();openStudio('projects');document.getElementById('studioProjectSelect').value=String(i);studioProjectForm()});
     menu.querySelector('[data-context=open]').onclick=()=>{close();const p=data[+card.dataset.projectIndex];if(p)openProject(p)};
     menu.querySelector('[data-context=favorite]').onclick=()=>{close();card.querySelector('.fav-button')?.click()};

@@ -35,3 +35,5 @@
 
 /* 0.11.6 navigation grouping */
 .nav-group-label{font-size:10px;letter-spacing:.12em;color:#8994a6;margin:18px 12px 6px;border-top:1px solid #ffffff12;padding-top:15px}.nav-item[data-category] .nav-icon{color:#849bb9}.nav-item[data-category="Alpha"] .nav-icon{color:#dba16e}.nav-item[data-category="Beta"] .nav-icon{color:#83a8e5}.nav-item[data-category="Релиз"] .nav-icon{color:#78c39b}.nav-item[data-category="Архив"] .nav-icon{color:#9299a8}.team-manage{grid-column:1/-1;margin-bottom:8px}
+
+.version-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:12px}.version-actions .download-link,.version-actions .secondary-button{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 14px;box-sizing:border-box}.version-file{display:flex;align-items:center;flex-wrap:wrap;gap:12px;flex-basis:100%;overflow-wrap:anywhere}.studio-file-row{flex-wrap:wrap}.studio-file-row select{max-width:100%;width:auto}.studio-file-row input{min-width:120px}

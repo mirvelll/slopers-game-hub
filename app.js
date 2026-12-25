@@ -45,7 +45,7 @@ async function loadPublicData() {
   renderAll();
 }
 
-function getLatest(p){ return p.releases?.[0] || null; }
+function getLatest(p){ return p.releases?.find(r=>!r.secondary) || null; }
 function isNew(p){ const r=getLatest(p); return !!r && seen[p.name]!==r.version; }
 function accent(p){ return /^#[0-9a-f]{6}$/i.test(p.accent||'') ? p.accent : ['#7c67b8','#4d8c91','#a06d78','#6683a8','#a17b4d','#6f7d69','#755d91'][Math.abs([...p.name].reduce((n,c)=>n+c.charCodeAt(0),0))%7]; }
 function projectMark(p){return esc(p.name.split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase())}
@@ -179,7 +179,7 @@ function openProject(p){
         <section><span class="eyebrow">О проекте</span><h2>${esc(p.name)}</h2><div class="project-description">${projectDescription(p.description)}</div></section>
         ${shots.length?`<section><div class="section-heading compact"><div><span class="eyebrow">Media</span><h2>Галерея</h2></div></div><div class="gallery-grid">${shots.slice(0,12).map(u=>`<button class="gallery-shot" data-shot="${esc(u)}"><img src="${esc(u)}" alt="Скриншот ${esc(p.name)}" loading="lazy"></button>`).join('')}</div></section>`:''}
         ${p.requirements||p.platforms||p.roadmap?`<section class="project-details">${p.platforms?`<article><span class="eyebrow">Платформы</span><h3>${esc(p.platforms)}</h3></article>`:''}${p.requirements?`<article><span class="eyebrow">Системные требования</span><p>${esc(p.requirements)}</p></article>`:''}${p.roadmap?`<article><span class="eyebrow">Разработка</span><p>${esc(p.roadmap)}</p></article>`:''}</section>`:''}
-        ${p.releases?.length?`<section><span class="eyebrow">История</span><h2>Версии</h2><div class="version-timeline">${p.releases.map(x=>`<article><time>${esc(x.date||'Дата не указана')}</time><div><h3>${esc(x.version||'Без номера')} ${x.channel?' · '+esc(x.channel):''}</h3><small>${esc(x.author||'')}</small><p>${esc(x.notes||'Описание изменений не указано.')}</p>${Array.isArray(x.files)&&x.files.length?x.files.map(f=>`<div>${esc(f.name||'Файл')} · ${esc(f.size||'')} ${download(f)}</div>`).join(''):download(x)}${typeof gh!=='undefined'&&gh?`<button class="secondary-button" data-edit-build="${p.releases.indexOf(x)}">Редактировать сборку</button>`:''}</div></article>`).join('')}</div></section>`:''}
+        ${p.releases?.length?`<section><span class="eyebrow">История</span><h2>Версии</h2>${typeof gh!=='undefined'&&gh?`<button class="secondary-button" data-quick-build>+ Выпустить обновление</button>`:''}<div class="version-timeline">${p.releases.map(x=>`<article><time>${esc(x.date||'Дата не указана')}</time><div><h3>${esc(x.version||'Без номера')} ${x.channel?' · '+esc(x.channel):''}</h3><small>${esc(x.author||'')}</small><p>${esc(x.notes||'Описание изменений не указано.')}</p><div class="version-actions">${Array.isArray(x.files)&&x.files.length?x.files.map(f=>`<div class="version-file"><span>${esc(f.name||'Файл')} · ${esc(f.kind||'')} ${esc(f.size||'')}</span>${download(f)}</div>`).join(''):download(x)}${typeof gh!=='undefined'&&gh?`<button class="secondary-button" data-edit-build="${p.releases.indexOf(x)}">Редактировать сборку</button>`:''}</div></div></article>`).join('')}</div></section>`:''}
       </div>
       <aside class="project-sidebar">
         <section><span class="eyebrow">Сборка</span><dl><div><dt>Последняя версия</dt><dd>${esc(r?.version||'Нет релиза')}</dd></div><div><dt>Обновление</dt><dd>${esc(r?.date||'Не указано')}</dd></div><div><dt>Платформы</dt><dd>${esc(p.platforms||'Не указано')}</dd></div><div><dt>Размер</dt><dd>${esc(r?.size||p.size||'Не указано')}</dd></div></dl></section>
@@ -193,6 +193,7 @@ function openProject(p){
   history.replaceState(null,'',location.pathname+`#game=${encodeURIComponent(p.name)}`);
   d.oncancel=e=>{e.preventDefault();closeProject()};d.querySelector('[data-close]').onclick=()=>closeProject();d.querySelector('#editCurrentProject')?.addEventListener('click',()=>{closeProject();openStudio('projects');document.getElementById('studioProjectSelect').value=String(data.indexOf(p));studioProjectForm()});
   d.querySelector('#copyProjectLink')?.addEventListener('click',()=>navigator.clipboard?.writeText(location.origin+location.pathname+`#game=${encodeURIComponent(p.name)}`).then(()=>toast('Ссылка скопирована','success')).catch(()=>toast('Не удалось скопировать','error')));
+  d.querySelector('[data-quick-build]')?.addEventListener('click',()=>quickBuild(data.indexOf(p)));
   d.querySelectorAll('[data-edit-build]').forEach(b=>b.onclick=()=>{closeProject();openStudio('releases');document.getElementById('studioReleaseProject').value=String(data.indexOf(p));studioReleaseForm();document.getElementById('studioReleaseSelect').value=b.dataset.editBuild;studioReleaseForm()});
   d.querySelectorAll('[data-shot]').forEach(b=>b.onclick=()=>openLightbox(b.dataset.shot,shots));
 }

@@ -41,6 +41,7 @@ function validateTeam(x) {
 async function loadPublicData() {
   try { const r=await fetch('./games.json',{cache:'no-store'}); if(r.ok) data=validateCatalog(await r.json()); } catch {}
   try { const r=await fetch('./team.json',{cache:'no-store'}); if(r.ok) team=validateTeam(await r.json()); } catch {}
+  try{const c=JSON.parse(store('slopers-confirmed')||'null');if(c&&Date.now()-c.at<600000&&c.repo.toLowerCase()===(location.hostname.replace('.github.io','')+'/'+location.pathname.split('/').filter(Boolean)[0]).toLowerCase()){if(JSON.stringify(data)===JSON.stringify(c.games)&&JSON.stringify(team)===JSON.stringify(c.team))store('slopers-confirmed',null);else{data=validateCatalog(c.games);team=validateTeam(c.team)}}}catch{}
   if(store('slopers-dirty')==='1'){try{const a=store('slopers-v1'),b=store('slopers-team');if(a)data=validateCatalog(JSON.parse(a));if(b)team=validateTeam(JSON.parse(b))}catch{}}
   renderAll();
 }
@@ -131,8 +132,9 @@ function renderTeam(){
       <div class="developer-stats"><div><strong>${works.length}</strong><span>Проектов</span></div><div><strong>${publications}</strong><span>Публикаций</span></div></div>
       ${safe(t.social)?`<a href="${esc(safe(t.social))}" target="_blank" rel="noopener noreferrer">Социальная ссылка <span>↗</span></a>`:''}
     </article>`;
-  }).join('');
-  $('teamGrid').innerHTML=(typeof gh!=='undefined'&&gh?'<div class="team-manage wide"><button class="secondary-button" id="manageTeam">Управление командой</button></div>':'')+(cards||`<div class="empty-state wide"><span>◎</span><h3>Команда пока не заполнена</h3><p>Профили добавляются в Studio.</p></div>`);
+  });
+  const groups=[...new Set(team.map(t=>t.group||'Команда'))];const grouped=groups.map(g=>`<h3 class="team-group-title wide">${esc(g)}</h3>`+cards.filter((_,i)=>(team[i].group||'Команда')===g).join('')).join('');
+  $('teamGrid').innerHTML=(typeof gh!=='undefined'&&gh?'<div class="team-manage wide"><button class="secondary-button" id="manageTeam">Управление командой</button></div>':'')+(grouped||`<div class="empty-state wide"><span>◎</span><h3>Команда пока не заполнена</h3><p>Профили добавляются в Studio.</p></div>`);
   $('manageTeam')?.addEventListener('click',()=>openStudio('team'));
   $('homeTeam').innerHTML=team.slice(0,4).map((t,i)=>`<button class="team-mini-card" data-team-index="${i}"><span class="mini-avatar">${safe(t.avatar)?`<img src="${esc(safe(t.avatar))}" alt="">`:esc(t.name.slice(0,2).toUpperCase())}</span><span><strong>${esc(t.name)}</strong><small>${esc(t.role||'Разработчик')}</small></span><b>›</b></button>`).join('')||'<p class="muted">Профили пока не добавлены.</p>';
 }

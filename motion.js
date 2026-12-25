@@ -196,15 +196,16 @@
     if(fav&&canAnimate())animate(fav,[{transform:'scale(.75) rotate(-12deg)'},{transform:'scale(1.18) rotate(6deg)'},{transform:'scale(1) rotate(0)'}],{duration:380,easing:'cubic-bezier(.34,1.56,.64,1)'});
   });
   document.addEventListener('contextmenu',e=>{
-    const card=e.target.closest('.project-card');
-    if(!card)return;
+    const card=e.target.closest('.project-card');const member=e.target.closest('[data-team-index]');
+    if(!card&&!member)return;
     e.preventDefault();
     document.querySelector('.context-menu')?.remove();
     const menu=document.createElement('div');
     menu.className='context-menu motion-context';
-    menu.innerHTML='<button data-context="open">Открыть проект</button><button data-context="favorite">Избранное</button><button data-context="copy">Скопировать ссылку</button>';
-    if(typeof gh!=='undefined'&&gh)menu.insertAdjacentHTML('beforeend','<button data-context="update">Выпустить обновление</button><button data-context="files">Добавить файл к основной версии</button><button data-context="edit">Редактировать проект</button>');
-    menu.style.left=Math.max(0,Math.min(e.clientX,innerWidth-210))+'px';menu.style.top=Math.max(0,Math.min(e.clientY,innerHeight-200))+'px';
+    if(member&&!card){const i=+member.dataset.teamIndex;const t=team[i];if(!t)return;menu.innerHTML='<button data-context="profile">👤 Открыть профиль</button>'+((typeof gh!=='undefined'&&gh&&canEditTeam(t))?'<button data-context="teamedit">✎ Редактировать профиль</button>':'');document.body.append(menu);menu.style.left=Math.max(8,Math.min(e.clientX,innerWidth-menu.offsetWidth-8))+'px';menu.style.top=Math.max(8,Math.min(e.clientY,innerHeight-menu.offsetHeight-8))+'px';menu.querySelector('[data-context=profile]').onclick=()=>{menu.remove();openDeveloper(t)};menu.querySelector('[data-context=teamedit]')?.addEventListener('click',()=>{menu.remove();openStudio('team');document.getElementById('studioTeamSelect').value=String(i);studioTeamForm()});setTimeout(()=>document.addEventListener('click',()=>menu.remove(),{once:true}),0);return;}
+    menu.innerHTML='<button data-context="open">↗ Открыть проект</button><button data-context="favorite">☆ Избранное</button><button data-context="copy">🔗 Скопировать ссылку</button>';
+    if(typeof gh!=='undefined'&&gh)menu.insertAdjacentHTML('beforeend','<button data-context="update">🚀 Выпустить обновление</button><button data-context="files">＋ Добавить файл</button><button data-context="edit">✎ Редактировать проект</button>');
+    menu.style.left=Math.max(0,Math.min(e.clientX,innerWidth-280))+'px';menu.style.top=Math.max(0,Math.min(e.clientY,innerHeight-200))+'px';
     document.body.append(menu);
     menu.style.top=Math.max(0,Math.min(e.clientY,innerHeight-menu.offsetHeight-8))+'px';
     const close=()=>menu.remove();

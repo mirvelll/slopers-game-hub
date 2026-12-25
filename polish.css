@@ -39,3 +39,21 @@
 .version-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:12px}.version-actions .download-link,.version-actions .secondary-button{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 14px;box-sizing:border-box}.version-file{display:flex;align-items:center;flex-wrap:wrap;gap:12px;flex-basis:100%;overflow-wrap:anywhere}.studio-file-row{flex-wrap:wrap}.studio-file-row select{max-width:100%;width:auto}.studio-file-row input{min-width:120px}
 
 .context-menu{min-width:260px;max-width:calc(100vw - 16px);padding:6px;z-index:10000}.context-menu button{display:block;width:100%;text-align:left;padding:11px 12px;white-space:normal;line-height:1.4;border-radius:7px}.context-menu button[data-context=update]{color:#8ac9a7;border-top:1px solid #ffffff18}.context-menu button:hover{background:#ffffff0c}.team-group-title{grid-column:1/-1;margin:16px 0 0;color:var(--text);font-size:16px}
+
+/* 0.11.11: status colors independent of project accent */
+[data-status]{--status-color:#a4afbf}
+[data-status="development"]{--status-color:#78aaf0}
+[data-status="prealpha"],[data-status="alpha"]{--status-color:#e6a56e}
+[data-status="beta"]{--status-color:#b69af4}
+[data-status="early"]{--status-color:#65c9cb}
+[data-status="release"]{--status-color:#75d49c}
+[data-status="paused"]{--status-color:#e2c477}
+[data-status="closed"]{--status-color:#e48c92}
+.card-status[data-status],.status-pill[data-status]{color:var(--status-color)}
+.card-status[data-status]>span,.status-pill[data-status]::before{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--status-color);flex:none;box-shadow:none}
+.status-pill[data-status]::before{content:"";margin-right:7px;vertical-align:middle}
+[data-status="development"]>span,[data-status="beta"]>span,[data-status="release"]>span{animation:slopersStatusPulse 2.8s ease-in-out infinite}
+@keyframes slopersStatusPulse{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--status-color) 22%,transparent)}}
+.project-card.just-published{outline:2px solid #75d49c;outline-offset:3px;animation:slopersPublished 1.4s ease-in-out 3}
+@keyframes slopersPublished{50%{outline-color:#b8f3ce;box-shadow:0 0 18px #75d49c44}}
+@media(prefers-reduced-motion:reduce){[data-status]>span,.project-card.just-published{animation:none!important}}

@@ -75,7 +75,7 @@ function renderHero(){
   hero.innerHTML=`${safe(p.banner||p.cover)?`<img class="hero-media" src="${esc(safe(p.banner||p.cover))}" alt="">`:`<div class="hero-art"><span>${projectMark(p)}</span></div>`}
     <div class="hero-scrim"></div>
     <div class="hero-content">
-      <span class="status-pill">${esc(p.category||'Проект')}</span>
+      <span class="status-pill" data-status="${projectStatus(p)}">${esc(p.category||'Проект')}</span>
       <h1>${esc(p.name)}</h1>
       <p>${esc(p.description||'Проект независимой студии SLOPERS.')}</p>
       <div class="hero-meta"><span>${r?esc(r.version):'Сборок пока нет'}</span>${r?.date?`<span>${esc(r.date)}</span>`:''}</div>
@@ -89,6 +89,7 @@ function renderFeatured(){
   $('featuredGrid').innerHTML=list.map((p,i)=>projectCard(p,i)).join('')||`<div class="empty-state"><span>◇</span><h3>Каталог пуст</h3><p>Опубликованные проекты появятся после публикации через Studio.</p></div>`;
 }
 
+function projectStatus(p){const c=String(p.category||'').toLowerCase();return ({'в разработке':'development','концепция':'concept','pre-alpha':'prealpha','alpha':'alpha','beta':'beta','ранний доступ':'early','релиз':'release','на паузе':'paused','архив':'archive','закрытые':'closed','отменён':'closed','отменен':'closed'})[c]||'concept';}
 function projectCard(p,index=0){
   const r=getLatest(p), hasCover=!!coverUrl(p);
   const newMark=isNew(p)?'<span class="new-mark">NEW</span>':'';
@@ -100,7 +101,7 @@ function projectCard(p,index=0){
       ${newMark}
     </div>
     <div class="card-body">
-      <div class="card-status"><span class="${p.category==='Релиз'?'released':p.category==='Закрытые'?'closed':''}"></span>${esc(p.category||'Проект')}</div>
+      <div class="card-status" data-status="${projectStatus(p)}"><span></span>${esc(p.category||'Проект')}</div>
       <h3>${esc(p.name)}</h3>
       <p>${esc(r?.notes||p.description||'Описание появится вместе с публикацией.')}</p>
       <div class="card-footer"><span>${r?esc(r.version):'Без релизов'}</span><span>${r?.date?esc(r.date):'Дата не указана'}</span></div>
@@ -174,7 +175,7 @@ function openProject(p){
     <header class="project-hero" style="--project-accent:${accent(p)}">
       ${safe(p.banner||p.cover)?`<img src="${esc(safe(p.banner||p.cover))}" alt="">`:`<div class="project-art">${projectMark(p)}</div>`}
       <div class="project-hero-scrim"></div><button class="project-close" data-close aria-label="Закрыть">×</button>
-      <div class="project-hero-content"><span class="status-pill">${esc(p.category||'Проект')}</span><h1>${esc(p.name)}</h1><p>${esc((p.description||'Описание проекта не указано.').split('\n')[0].slice(0,180))}</p><div class="project-hero-actions">${r?download(r):''}<button class="secondary-button" id="copyProjectLink">⧉ Ссылка</button></div></div>
+      <div class="project-hero-content"><span class="status-pill" data-status="${projectStatus(p)}">${esc(p.category||'Проект')}</span><h1>${esc(p.name)}</h1><p>${esc((p.description||'Описание проекта не указано.').split('\n')[0].slice(0,180))}</p><div class="project-hero-actions">${r?download(r):''}<button class="secondary-button" id="copyProjectLink">⧉ Ссылка</button></div></div>
     </header>
     <div class="project-layout">
       <div class="project-main">

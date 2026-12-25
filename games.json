@@ -135,5 +135,24 @@
     "featured": false,
     "draft": false,
     "archived": false
+  },
+  {
+    "releases": [],
+    "name": "Gearshift",
+    "accent": "#78a4cf",
+    "category": "Закрытые",
+    "platforms": "",
+    "description": "Временно закрыто\nпоследняя версия пре альфа 1.7",
+    "related": "",
+    "cover": "https://raw.githubusercontent.com/mirvelll/slopers-game-hub/main/assets/studio/1798216104543-d91442p-Screenshot_2026-12-25_182555.png",
+    "banner": "",
+    "trailer": "",
+    "bugs": "",
+    "shots": "https://raw.githubusercontent.com/mirvelll/slopers-game-hub/main/assets/studio/1798216115089-lsx0umr-Screenshot_2026-12-25_182617.png\nhttps://raw.githubusercontent.com/mirvelll/slopers-game-hub/main/assets/studio/1798216117500-cqnbkx1-Screenshot_2026-12-25_182646.png\nhttps://raw.githubusercontent.com/mirvelll/slopers-game-hub/main/assets/studio/1798216120061-dvhd6le-Screenshot_2026-12-25_182655.png\nhttps://raw.githubusercontent.com/mirvelll/slopers-game-hub/main/assets/studio/1798216158694-pvsw3cd-Screenshot_2026-12-25_182851.png\nhttps://raw.githubusercontent.com/mirvelll/slopers-game-hub/main/assets/studio/1798216161057-yej0x6q-Screenshot_2026-12-25_182857.png\nhttps://raw.githubusercontent.com/mirvelll/slopers-game-hub/main/assets/studio/1798216163489-zjpwpx4-Screenshot_2026-12-25_182903.png\nhttps://raw.githubusercontent.com/mirvelll/slopers-game-hub/main/assets/studio/1798216166114-fi6428b-Screenshot_2026-12-25_182911.png",
+    "requirements": "",
+    "roadmap": "",
+    "archived": true,
+    "featured": false,
+    "draft": false
   }
 ]

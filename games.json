@@ -116,5 +116,24 @@
     "featured": false,
     "draft": false,
     "archived": false
+  },
+  {
+    "releases": [],
+    "name": "POST 13",
+    "accent": "#78a4cf",
+    "category": "В разработке",
+    "platforms": "Windows",
+    "description": "Prealpha 2.0.17",
+    "related": "",
+    "cover": "https://raw.githubusercontent.com/mirvelll/slopers-game-hub/main/assets/studio/1798215062862-gl1h998-Wallpaper.png",
+    "banner": "https://raw.githubusercontent.com/mirvelll/slopers-game-hub/main/assets/studio/1798215059416-w859vpw-Name_Frame.png",
+    "trailer": "",
+    "bugs": "",
+    "shots": "",
+    "requirements": "",
+    "roadmap": "",
+    "featured": false,
+    "draft": false,
+    "archived": false
   }
 ]

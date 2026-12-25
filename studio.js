@@ -4,13 +4,19 @@ let publishing=false, gh=null, studioDirty=localStorage.getItem('slopers-dirty')
 const sessionKey='slopers-github-session';
 function rememberSession(){try{if(gh&&gh.remember)sessionStorage.setItem(sessionKey,JSON.stringify({repo:gh.repo,token:gh.token,sha:gh.sha}));else sessionStorage.removeItem(sessionKey)}catch{}}
 function markDirty(value){studioDirty=value;studioStore('slopers-dirty',value?'1':null)}
-function adminStatus(){const b=document.getElementById('admin');if(b)b.querySelector('span:last-child').textContent=gh?'Studio · '+gh.user.login:'Studio';}
+function adminStatus(){const b=document.getElementById('admin');if(b)b.querySelector('span:last-child').textContent=gh?'Studio · '+gh.user.login:'Studio';const q=document.getElementById('quickNewProject');if(q)q.hidden=!gh;}
 const studioDialog=()=>document.getElementById('studioDialog');
+const nativeStudioClose=HTMLDialogElement.prototype.close;
+function resetStudioDialog(d){d.getAnimations().forEach(a=>a.cancel());d.classList.remove('closing');d.style.removeProperty('opacity');d.style.removeProperty('transform')}
+function closeStudio(){const d=studioDialog();resetStudioDialog(d);if(d.open)nativeStudioClose.call(d)}
+function quickNewProject(){if(!gh)return;openStudio('projects');studioDialog().querySelector('#studioNewProject').click()}
+
 const studioStore=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch{}};
 
 function openStudio(tab='dashboard'){
   studioTab=tab;
   const d=studioDialog();
+  resetStudioDialog(d);
   d.innerHTML=`<div class="studio-workspace">
     <aside class="studio-sidebar">
       <div class="studio-brand"><span class="brand-mark"><span></span><span></span></span><div><strong>SLOPERS</strong><small>STUDIO</small></div></div>
@@ -31,8 +37,9 @@ function openStudio(tab='dashboard'){
     </main>
   </div>`;
   if(!d.open)d.showModal();
-  d.querySelector('#studioClose').onclick=()=>d.close();
-  d.querySelector('#studioBack').onclick=()=>d.close();
+  d.querySelector('#studioClose').onclick=closeStudio;
+  d.oncancel=e=>{e.preventDefault();closeStudio()};
+  d.querySelector('#studioBack').onclick=closeStudio;
   d.querySelector('#studioPreview').onclick=studioPreview;
   d.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>switchStudioTab(b.dataset.tab));
   switchStudioTab(studioTab,true);
@@ -55,7 +62,7 @@ function studioDashboard(){
 }
 function projectOptions(){return data.map((p,i)=>`<option value="${i}">${esc(p.name)}</option>`).join('')+`<option value="-1">+ Новый проект</option>`}
 function studioProjects(){
-  return `<div class="studio-section-head"><div><span class="eyebrow">Catalog</span><h2>Проекты</h2></div><div class="studio-quick-actions"><button id="studioNewProject" class="primary-button">+ Новый проект</button><input id="studioProjectSearch" type="search" placeholder="Поиск проекта" aria-label="Поиск проекта"><select id="studioProjectSelect">${projectOptions()}</select></div></div><form id="studioProjectForm" class="studio-form"></form>`;
+  return `<div class="studio-section-head studio-project-head"><div><span class="eyebrow">Catalog</span><h2>Проекты</h2></div><div class="studio-quick-actions"><button id="studioNewProject" class="primary-button">+ Новый проект</button><input id="studioProjectSearch" type="search" placeholder="Поиск проекта" aria-label="Поиск проекта"><select id="studioProjectSelect">${projectOptions()}</select></div></div><form id="studioProjectForm" class="studio-form"></form>`;
 }
 function studioReleases(){
   return `<div class="studio-section-head"><div><span class="eyebrow">Builds</span><h2>Сборки и версии</h2></div><select id="studioReleaseProject">${data.map((p,i)=>`<option value="${i}">${esc(p.name)}</option>`).join('')||'<option value="-1">Нет проектов</option>'}</select></div><form id="studioReleaseForm" class="studio-form"></form>`;
@@ -71,7 +78,7 @@ function studioCategories(){
   return `<div class="studio-section-head"><div><span class="eyebrow">Taxonomy</span><h2>Категории проектов</h2></div></div><div class="category-grid">${categories.map(c=>`<article><span></span><div><strong>${esc(c)}</strong><small>${data.filter(p=>p.category===c).length} проектов</small></div></article>`).join('')}</div><p class="muted">Категории синхронизированы с публичными фильтрами. Смена категории доступна в форме проекта.</p>`;
 }
 function studioSettings(){
-  return `<div class="studio-section-head"><div><span class="eyebrow">Session</span><h2>Настройки Studio</h2></div></div>${gh?`<div class="studio-account"><img src="${esc(gh.user.avatar_url)}" alt=""><div><strong>${esc(gh.user.login)}</strong><p>GitHub: доступ к записи в репозиторий</p></div><button id="studioLogout" class="secondary-button">Выйти</button></div>`:`<p>Локальный режим: изменения не публикуются.</p>`}<div class="studio-help"><details><summary>Как подключить GitHub и зачем это нужно?</summary><p>GitHub хранит каталог игр и файлы сайта. Подключение позволяет публиковать изменения для всех посетителей.</p><ol><li>Владелец добавляет ваш GitHub-аккаунт в Collaborators с правом записи.</li><li>Создайте <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">fine-grained токен</a> только для нужного репозитория с Contents: Read and write.</li><li>Введите репозиторий и свой токен ниже. Не передавайте токен другим людям.</li></ol><p>Для личного репозитория у приглашённых пользователей могут быть ограничения fine-grained токенов. Используйте организацию GitHub при необходимости.</p></details></div><form id="studioGitForm" class="studio-form"><div class="form-grid"><label>Репозиторий<input name="repo" value="${esc(gh?.repo||localStorage.getItem('slopers-repo')||guessRepo())}" placeholder="owner/repository"></label><label>Fine-grained токен<input name="token" type="password" autocomplete="off" placeholder="Введите личный токен"></label></div><label><input type="checkbox" name="remember" checked> Сохранять подключение при F5 в этой вкладке (только на доверенном устройстве)</label><button class="primary-button">Подключить GitHub</button>${gh?'<button type="button" id="studioCheck" class="secondary-button">Проверить подключение</button>':''}</form><div class="studio-preview-card"><div><span class="eyebrow">Safety</span><h3>Публикация защищена</h3><p>Перед изменением каталогов проверяется актуальный SHA ветки и токен не отправляется в репозиторий.</p></div><button id="studioPublish" class="primary-button">Предпросмотр публикации</button></div>`;
+  return `<div class="studio-section-head"><div><span class="eyebrow">Session</span><h2>Настройки Studio</h2></div></div>${gh?`<div class="studio-account"><img src="${esc(gh.user.avatar_url)}" alt=""><div><strong>${esc(gh.user.login)}</strong><p>GitHub: доступ к записи в репозиторий</p></div><button id="studioLogout" class="secondary-button">Выйти</button></div>`:`<p>Локальный режим: изменения не публикуются.</p>`}<div class="studio-help"><details><summary>Как подключить GitHub и зачем это нужно?</summary><p>GitHub хранит каталог игр и файлы сайта. Подключение позволяет публиковать изменения для всех посетителей.</p><ol><li>Владелец добавляет ваш GitHub-аккаунт в Collaborators с правом записи.</li><li>Создайте <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">fine-grained токен</a> только для нужного репозитория с Contents: Read and write.</li><li>Введите репозиторий и свой токен ниже. Не передавайте токен другим людям.</li></ol><p>Для личного репозитория у приглашённых пользователей могут быть ограничения fine-grained токенов. Используйте организацию GitHub при необходимости.</p></details></div><form id="studioGitForm" class="studio-form"><div class="form-grid"><label>Репозиторий<input name="repo" value="${esc(gh?.repo||localStorage.getItem('slopers-repo')||guessRepo())}" placeholder="owner/repository"></label><label>Fine-grained токен<input name="token" type="password" autocomplete="off" placeholder="Введите личный токен"></label></div><label class="studio-remember"><input type="checkbox" name="remember" ${!gh||gh.remember?'checked':''}><span>Сохранять подключение при F5<small>Только в этой вкладке на доверенном устройстве</small></span></label><div class="studio-git-actions"><button class="primary-button">Подключить GitHub</button>${gh?'<button type="button" id="studioCheck" class="secondary-button">Проверить подключение</button>':''}</div></form><div class="studio-preview-card"><div><span class="eyebrow">Safety</span><h3>Публикация защищена</h3><p>Перед изменением каталогов проверяется актуальный SHA ветки и токен не отправляется в репозиторий.</p></div><button id="studioPublish" class="primary-button">Предпросмотр публикации</button></div>`;
 }
 
 function escField(v){return esc(v??'')}
@@ -192,5 +199,7 @@ async function restoreStudioSession(){
   try{const r=await fetch('https://api.github.com/user',{headers:{Authorization:'Bearer '+saved.token,Accept:'application/vnd.github+json'},cache:'no-store'});if(!r.ok)throw Error('Сессия недоступна');const user=await r.json(),info=await githubApi(saved.repo,{},saved.token);if(!info.permissions?.push)throw Error('Нет прав записи');const a=await remoteJson(saved.repo,'games.json',saved.token),b=await remoteJson(saved.repo,'team.json',saved.token);gh={repo:saved.repo,token:saved.token,user,remember:true,branch:info.default_branch,sha:studioDirty?(saved.sha||{}):{'games.json':a.sha,'team.json':b.sha}};adminStatus();if(!studioDirty){if(a.json)data=validateCatalog(a.json);if(b.json)team=validateTeam(b.json);renderAll()}if(studioDialog().open)openStudio(studioTab)}catch(e){gh=null;adminStatus();toast('Не удалось восстановить GitHub: '+e.message,'error')}
 }
 window.addEventListener('load',restoreStudioSession);
-document.addEventListener('click',e=>{const d=e.target;if(d instanceof HTMLDialogElement&&d.open){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}});
+document.addEventListener('click',e=>{const d=e.target;if(d instanceof HTMLDialogElement&&d.open){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)(d.id==='studioDialog'?closeStudio():d.close())}});
 document.addEventListener('close',e=>{if(e.target.matches?.('.studio-preview-dialog,.lightbox'))e.target.remove()},true);
+
+document.getElementById('quickNewProject')?.addEventListener('click',quickNewProject);

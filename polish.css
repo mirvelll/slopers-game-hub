@@ -7,3 +7,19 @@
 .appearance-grid input[type=range]::-moz-range-track{height:5px;background:var(--line);border-radius:8px}.appearance-grid input[type=range]::-moz-range-thumb{width:14px;height:14px;background:var(--accent);border:2px solid var(--text);border-radius:50%}
 .studio-connect-card{grid-template-columns:10px minmax(0,1fr)}.studio-connect-card button{grid-column:2;justify-self:start}.studio-connect-card strong,.studio-github strong{overflow-wrap:anywhere}.studio-main,.studio-content,.form-grid>*{min-width:0}.studio-preview-card,.studio-top-actions,.studio-form-actions{flex-wrap:wrap}.studio-form>button{margin-top:14px}.studio-preview-card button,.studio-connect-card button{max-width:100%;white-space:normal;height:auto;min-height:40px}.studio-help{margin:14px 0;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);line-height:1.65}.studio-help a{color:var(--accent)}.studio-help ol{padding-left:22px}.studio-account{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}.studio-account img{width:40px;height:40px;border-radius:50%}.studio-account button{margin-left:auto}.studio-help p{color:var(--muted)}
 @media(max-width:600px){.appearance-grid{grid-template-columns:1fr}.appearance-dialog{max-height:90dvh;overflow:auto}.studio-top{height:auto;min-height:78px;flex-wrap:wrap}.studio-top-actions{gap:5px}.studio-content{padding-bottom:90px}.studio-preview-card{display:flex;flex-direction:column;align-items:flex-start}}
+
+.studio-dialog[open]{animation:none!important;opacity:1!important;transform:none!important}.studio-quick-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.studio-quick-actions select{max-width:100%}.studio-sidebar #studioBack{margin:8px 0}.studio-form details summary{cursor:pointer;padding:12px 0}.studio-form input[type=file]{max-width:100%}.studio-form small{color:var(--muted)}@media(max-width:900px){.studio-sidebar #studioBack{font-size:10px;padding:4px;white-space:normal}.studio-quick-actions{width:100%}}
+
+/* 0.9.3: scoped Studio layout fixes */
+#quickNewProject[hidden]{display:none!important}
+#quickNewProject{white-space:nowrap;min-height:36px}
+#studioGitForm .studio-remember{display:flex;align-items:center;gap:12px;margin:16px 0;cursor:pointer;line-height:1.4}
+#studioGitForm .studio-remember input[type=checkbox],.studio-form-checks input[type=checkbox]{appearance:auto;width:18px!important;height:18px!important;min-height:0!important;padding:0!important;margin:0!important;flex:0 0 18px;accent-color:var(--accent)}
+#studioGitForm .studio-remember small{display:block;margin-top:3px;font-weight:400}
+.studio-git-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.studio-project-head{display:flex;flex-direction:column;align-items:stretch;gap:14px}
+.studio-project-head .studio-quick-actions{display:grid;grid-template-columns:auto minmax(120px,1fr) minmax(120px,220px);width:100%;gap:10px;align-items:center}
+.studio-project-head .studio-quick-actions input,.studio-project-head .studio-quick-actions select{width:100%;min-width:0;margin:0}
+#studioDialog[open]{opacity:1!important;visibility:visible!important;transform:none!important;animation:none!important}
+@media(max-width:800px){.studio-project-head .studio-quick-actions{grid-template-columns:1fr}.studio-project-head .studio-quick-actions button{justify-self:start}}
+@media(max-width:480px){#quickNewProject{font-size:11px;padding:6px;white-space:normal}}

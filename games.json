@@ -26,5 +26,40 @@
     "draft": false,
     "archived": false,
     "related": ""
+  },
+  {
+    "releases": [
+      {
+        "version": "0.7.0",
+        "date": "2026-12-25",
+        "author": "mirvelll",
+        "size": "11.57 МБ",
+        "url": "https://raw.githubusercontent.com/mirvelll/slopers-game-hub/main/builds/1798167840030-eq15njx-chaoslink-0.7.0.jar",
+        "files": [
+          {
+            "name": "chaoslink-0.7.0.jar",
+            "url": "https://raw.githubusercontent.com/mirvelll/slopers-game-hub/main/builds/1798167840030-eq15njx-chaoslink-0.7.0.jar",
+            "size": "11.57 МБ"
+          }
+        ],
+        "notes": ""
+      }
+    ],
+    "name": "Chaos Link",
+    "accent": "#78a4cf",
+    "category": "В разработке",
+    "platforms": "Minecraft Java",
+    "description": "CHAOS LINK\nТвой мир. Их правила.\nCHAOS LINK — самостоятельная модификация для Minecraft, стирающая границу между игровым миром и внешними сообществами.\nПроект позволяет по-новому взглянуть на совместную игру, превращая друзей, зрителей и участников сообщества в часть происходящего внутри Minecraft.\nВозможности и направления развития\nИнтеграция с Discord и Twitch.\nИнтерактивные игровые события.\nВнутриигровые уведомления с изображениями и GIF.\nПользовательские эмоции и Emote Rain.\nГолосования и взаимодействие с сообществом.\nChaos TV и Chaos Radio.\nDirector Studio — управление происходящим в игровом мире.\nНастраиваемые разрешения и ограничения.\nCHAOS LINK разрабатывается как самостоятельный мод и не требует обязательной установки ABSOLUTE CHAOS.\nПри совместном использовании двух модификаций планируется расширенная интеграция, открывающая дополнительные возможности взаимодействия с системой хаоса.\nПодключись. Управляй. Создавай хаос.\nПроект находится в активной разработке. Часть перечисленных функций запланирована для будущих обновлений.\nDeveloped by SLOPERS.",
+    "related": "Absolute Chaos",
+    "cover": "https://raw.githubusercontent.com/mirvelll/slopers-game-hub/main/assets/studio/1798167832784-4qdbj88-Gemini_Generated_Image__4_.jpeg",
+    "banner": "",
+    "trailer": "",
+    "bugs": "",
+    "shots": "",
+    "requirements": "",
+    "roadmap": "",
+    "featured": false,
+    "draft": false,
+    "archived": false
   }
 ]

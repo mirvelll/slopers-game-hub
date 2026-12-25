@@ -11,23 +11,14 @@ const safe = s => { try { const u = new URL(s); return u.protocol === 'https:' ?
 const store = (key, value) => { try { if (value === undefined) return localStorage.getItem(key); if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value); } catch {} };
 const toast = (message, tone='neutral') => { const dialogs=[...document.querySelectorAll('dialog[open]')]; const top=dialogs.at(-1); let region=top?.querySelector(':scope > .dialog-toast-region'); if(top&&!region){region=document.createElement('div');region.className='toast-region dialog-toast-region';region.setAttribute('aria-live','polite');top.append(region)} region=region||$('toastRegion'); const el=document.createElement('div'); el.className=`toast ${tone}`; el.innerHTML=`<span class="toast-mark">${tone==='success'?'✓':tone==='error'?'!':'•'}</span><span>${esc(message)}</span>`; region.append(el); requestAnimationFrame(()=>el.classList.add('visible')); setTimeout(()=>{el.classList.remove('visible');setTimeout(()=>el.remove(),220)},3600); };
 
-let data = [
-  {name:'POST-13',category:'В разработке',releases:[]},
-  {name:'Red Button',category:'В разработке',releases:[]},
-  {name:'FriendSlop',category:'В разработке',releases:[]},
-  {name:'Platform of Chaos',category:'В разработке',releases:[]},
-  {name:'Find the Cola',category:'В разработке',releases:[]},
-  {name:'Gearshift',category:'Закрытые',releases:[]},
-  {name:'POST-13 Prealpha 1',category:'Закрытые',releases:[]}
-];
-let team = [
-  {name:'MIRVEL',role:'Разработчик',bio:'Участник SLOPERS',avatar:'',accent:'#9a79ea'},
-  {name:'NanYek',role:'Разработчик',bio:'Участник SLOPERS',avatar:'',accent:'#4aa5a7'}
-];
+let data = [];
+let team = [];
 
 let filter='Все проекты', onlyFav=false, freshOnly=false, libraryView='grid';
 let favs=[]; try { favs=JSON.parse(localStorage.getItem('slopers-favs')||'[]') } catch { favs=[] }
+if(!Array.isArray(favs))favs=[];
 let seen={}; try { seen=JSON.parse(localStorage.getItem('slopers-seen')||'{}') } catch { seen={} }
+if(!seen||typeof seen!=='object'||Array.isArray(seen))seen={};
 
 function validateCatalog(x) {
   if (!Array.isArray(x)||x.length>500) throw Error('Неверный формат игр');
@@ -197,7 +188,7 @@ function openProject(p){
   d.oncancel=e=>{e.preventDefault();closeProject()};d.querySelector('[data-close]').onclick=()=>closeProject();d.querySelector('#editCurrentProject')?.addEventListener('click',()=>{closeProject();openStudio('projects');document.getElementById('studioProjectSelect').value=String(data.indexOf(p));studioProjectForm()});
   d.querySelector('#copyProjectLink')?.addEventListener('click',()=>navigator.clipboard?.writeText(location.origin+location.pathname+`#game=${encodeURIComponent(p.name)}`).then(()=>toast('Ссылка скопирована','success')).catch(()=>toast('Не удалось скопировать','error')));
   d.querySelector('[data-quick-build]')?.addEventListener('click',()=>quickBuild(data.indexOf(p)));
-  d.querySelectorAll('[data-edit-build]').forEach(b=>b.onclick=()=>{closeProject();openStudio('releases');document.getElementById('studioReleaseProject').value=String(data.indexOf(p));studioReleaseForm();document.getElementById('studioReleaseSelect').value=b.dataset.editBuild;studioReleaseForm()});
+  d.querySelectorAll('[data-edit-build]').forEach(b=>b.onclick=()=>{closeProject();openStudio('releases');document.getElementById('studioReleaseProject').value=String(data.indexOf(p));document.getElementById('studioReleaseForm').replaceChildren();studioReleaseForm();document.getElementById('studioReleaseSelect').value=b.dataset.editBuild;studioReleaseForm()});
   d.querySelectorAll('[data-shot]').forEach(b=>b.onclick=()=>openLightbox(b.dataset.shot,shots));
 }
 function closeProject(){ const d=$('projectDialog');d.getAnimations().forEach(a=>a.cancel());d.classList.remove('closing');d.style.removeProperty('opacity');d.style.removeProperty('transform');if(d.open)d.close(); clearProjectHash(); }
@@ -256,6 +247,6 @@ async function init(){
   else if(location.hash.startsWith('#game=')){let name;try{name=decodeURIComponent(location.hash.slice(6))}catch{} showPage('library');if(name)openProjectByName(name);}
   else showPage('home');
 }
-init();
+const publicReady=init();
 
 function projectDescription(value){return String(value||'Описание проекта не указано.').split('\n').map(line=>{const t=esc(line).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');if(/^#{1,3} /.test(line))return '<h3>'+t.replace(/^#{1,3} /,'')+'</h3>';if(/^[-*] /.test(line))return '<p class="description-bullet">• '+t.slice(2)+'</p>';return line.trim()?'<p>'+t+'</p>':'<div class="description-space"></div>'}).join('')}

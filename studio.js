@@ -2,6 +2,10 @@
 
 let publishing=false, gh=null, studioDirty=localStorage.getItem('slopers-dirty')==='1', studioTab='dashboard';
 let publicationState='';
+let pendingProject=studioStorePending();
+function studioStorePending(){try{return localStorage.getItem('slopers-pending-project')||null}catch{return null}}
+function rememberProject(name){pendingProject=name;studioStore('slopers-pending-project',name)}
+function revealProject(name){closeStudio();closeProject();filter='Все проекты';onlyFav=false;$('favoritesFilter')?.classList.remove('active');$('librarySearch').value='';$('categoryFilter').value=filter;showPage('library');const card=[...document.querySelectorAll('#libraryGrid .project-card')].find(el=>data[Number(el.dataset.projectIndex)]?.name===name);if(card){card.classList.add('just-published');card.scrollIntoView({block:'nearest'});setTimeout(()=>card.classList.remove('just-published'),4500)}}
 function setPublicationState(value){publicationState=value;const el=document.getElementById('publicationState');if(el)el.textContent=value;}
 const sessionKey='slopers-github-session';
 function readCatalogBase(repo){try{return JSON.parse(localStorage.getItem('slopers-base:'+repo)||'null')}catch{return null}}
@@ -109,10 +113,10 @@ function studioProjectForm(){
   bindStudioPicker(form,'projectBuild',false,true,items=>{attachments.push(...items);renderAttachments()});
   function renderAttachments(){const list=form.querySelector('#projectBuildAttachments');list.replaceChildren();attachments.forEach((item,j)=>{const row=document.createElement('div');row.className='studio-file-row';const name=document.createElement('span');name.textContent=item.name+' · '+item.size;const remove=document.createElement('button');remove.type='button';remove.className='secondary-button';remove.textContent='Убрать';remove.onclick=()=>{attachments.splice(j,1);renderAttachments()};const kind=document.createElement('select');kind.setAttribute('aria-label','Тип файла');for(const k of ['Основной','Клиент','Сервер','Исходники','Дополнительный']){const o=new Option(k,k);kind.add(o)}kind.value=item.kind||'Основной';kind.onchange=()=>item.kind=kind.value;row.append(name,kind,remove);list.append(row)})}
   form.onsubmit=e=>{
-    e.preventDefault();const publish=e.submitter?.value==='publish';if(form.dataset.uploading)return toast('Дождитесь загрузки файлов','error');const f=Object.fromEntries(new FormData(form));const name=form.querySelector('input[name="name"]').value.trim().replace(/\s+/g,' ');const currentIndex=original?data.indexOf(original):-1;if(original&&currentIndex<0)return toast('Каталог изменился. Откройте проект заново','error');const q={releases:[],...p,...f,name,featured:!!f.featured,draft:publish?false:!!f.draft,archived:!!f.archived};
+    e.preventDefault();if(publishing)return toast('Дождитесь завершения публикации');const publish=e.submitter?.value==='publish';if(form.dataset.uploading)return toast('Дождитесь загрузки файлов','error');const f=Object.fromEntries(new FormData(form));const name=form.querySelector('input[name="name"]').value.trim().replace(/\s+/g,' ');const currentIndex=original?data.indexOf(original):-1;if(original&&currentIndex<0)return toast('Каталог изменился. Откройте проект заново','error');const q={releases:[],...p,...f,name,featured:!!f.featured,draft:publish?false:!!f.draft,archived:!!f.archived};
     if(!q.name)return toast('Укажите название проекта','error');const conflict=findProjectNameConflict(data,q.name,original);if(conflict)return toast('Название уже занято проектом «'+conflict.name+'»','error');
     if(attachments.length){const version=form.querySelector('#projectBuildVersion').value.trim();if(!version)return toast('Укажите версию сборки','error');const added=[{version,date:new Date().toISOString().slice(0,10),author:gh?.user?.login||'Команда SLOPERS',size:attachments[0].size,url:attachments[0].url,files:attachments.slice(),notes:''}];if(added.some(a=>q.releases.some(r=>normalizedName(r.version)===normalizedName(a.version))))return toast('Такая версия уже есть','error');q.releases=[...added,...q.releases]}
-    if(currentIndex<0)data.push(q);else data[currentIndex]=q;localStorage.setItem('slopers-v1',JSON.stringify(data));markDirty(true);renderAll();openStudio('projects');document.getElementById('studioProjectSelect').value=String(data.indexOf(q));studioProjectForm();toast('Проект сохранён локально','success');if(publish){filter='Все проекты';onlyFav=false;if($('librarySearch'))$('librarySearch').value='';renderAll();publishCatalog(q.name);}
+    if(currentIndex<0)data.push(q);else {data[currentIndex]=q;if(original.name!==q.name){for(const other of data){if(other===q)continue;other.related=String(other.related||'').split('\n').map(v=>normalizedName(v)===normalizedName(original.name)?q.name:v).join('\n')}favs=favs.map(v=>v===original.name?q.name:v);store('slopers-favs',JSON.stringify(favs));}}rememberProject(q.name);localStorage.setItem('slopers-v1',JSON.stringify(data));markDirty(true);renderAll();openStudio('projects');document.getElementById('studioProjectSelect').value=String(data.indexOf(q));studioProjectForm();toast('Проект сохранён локально','success');if(publish){publishCatalog(q.name);}else if(!q.draft){revealProject(q.name);toast('Сохранено локально. Для всех посетителей нужна публикация GitHub.');}
   };
   document.getElementById('studioDuplicateProject')?.addEventListener('click',()=>{if(!confirm('Создать черновик-копию без сборок?'))return;let name=p.name+' — копия',n=2;while(data.some(x=>x.name.toLowerCase()===name.toLowerCase()))name=p.name+' — копия '+n++;data.push({...JSON.parse(JSON.stringify(p)),name,draft:true,featured:false,archived:false,releases:[]});localStorage.setItem('slopers-v1',JSON.stringify(data));markDirty(true);renderAll();openStudio('projects');document.getElementById('studioProjectSelect').value=String(data.length-1);studioProjectForm();toast('Черновик создан','success')});
   document.getElementById('studioDeleteProject')?.addEventListener('click',()=>{if(confirm('Удалить проект и все его локальные сборки?')){data.splice(i,1);localStorage.setItem('slopers-v1',JSON.stringify(data));markDirty(true);renderAll();openStudio('projects');toast('Проект удалён','success')}});
@@ -125,7 +129,7 @@ function quickBuild(pi, mode='update'){
   const form=document.getElementById('studioReleaseForm');
   const last=getLatest(data[pi]);
   if(mode==='files'&&last){form.querySelector('#studioReleaseSelect').value=String(data[pi].releases.indexOf(last));studioReleaseForm();}
-  else {const match=String(last?.version||'').match(/^(\d+)\.(\d+)\.(\d+)$/);form.elements.version.value=match?`${match[1]}.${match[2]}.${Number(match[3])+1}`:last?'':'0.1.0';form.elements.channel.value=last?.channel||'Beta';}
+  else {const match=String(last?.version||'').match(/^(\d+)\.(\d+)\.(\d+)$/);form.elements.version.value=match?`${match[1]}.${match[2]}.${Number(match[3])+1}`:last?'':'0.1.0';if(match){let n=Number(match[3])+1;while(data[pi].releases.some(r=>r.version===`${match[1]}.${match[2]}.${n}`))n++;form.elements.version.value=`${match[1]}.${match[2]}.${n}`}form.elements.channel.value=last?.channel||'Beta';}
   form.querySelector('.studio-file-drop')?.focus();
 }
 function studioReleaseForm(){
@@ -140,10 +144,10 @@ function studioReleaseForm(){
   function drawFiles(){const list=form.querySelector('#releaseBuildAttachments');list.replaceChildren();files.forEach((item,j)=>{const row=document.createElement('div');row.className='studio-file-row';const name=document.createElement('input');name.value=item.name||'Файл';name.setAttribute('aria-label','Название файла');name.oninput=()=>item.name=name.value;const remove=document.createElement('button');remove.type='button';remove.textContent='Убрать';remove.className='secondary-button';remove.onclick=()=>{files.splice(j,1);form.elements.url.value=files[0]?.url||'';drawFiles()};const kind=document.createElement('select');kind.setAttribute('aria-label','Тип файла');for(const k of ['Основной','Клиент','Сервер','Исходники','Дополнительный']){const o=new Option(k,k);kind.add(o)}kind.value=item.kind||'Основной';kind.onchange=()=>item.kind=kind.value;row.append(name,kind,remove);list.append(row)})}
   drawFiles();bindStudioPicker(form,'releaseBuild',false,true,items=>{for(const item of items)if(!files.some(f=>f.url===item.url))files.push(item);if(!files.length)return;form.elements.url.value=files[0].url;form.elements.size.value=files[0].size;drawFiles()});
   form.onsubmit=e=>{
-    e.preventDefault();if(form.dataset.uploading)return toast('Дождитесь загрузки','error');const f=Object.fromEntries(new FormData(form));if(!f.version.trim())return toast('Укажите номер версии','error');
+    e.preventDefault();if(publishing)return toast('Дождитесь завершения публикации');const publish=e.submitter?.value==='publish';if(form.dataset.uploading)return toast('Дождитесь загрузки','error');if(data[pi]!==p)return toast('Каталог изменился. Откройте сборку заново','error');const f=Object.fromEntries(new FormData(form));if(!f.version.trim())return toast('Укажите номер версии','error');
     if(p.releases?.some((x,j)=>j!==ri&&String(x.version).toLowerCase()===f.version.trim().toLowerCase()))return toast('Такая версия уже есть','error');
-    f.secondary=f.secondary==='1';f.files=files.slice();if(f.url&&!f.files.some(x=>x.url===f.url))f.files.unshift({name:'Сборка',url:f.url,size:f.size});if(!f.files.length)return toast('Добавьте файл или ссылку','error');p.releases=p.releases||[];if(ri<0)p.releases.unshift({...f,version:f.version.trim(),notes:f.notes.trim()});else p.releases[ri]={...p.releases[ri],...f,version:f.version.trim(),notes:f.notes.trim()};
-    localStorage.setItem('slopers-v1',JSON.stringify(data));markDirty(true);renderAll();openStudio('releases');document.getElementById('studioReleaseProject').value=String(pi);studioReleaseForm();document.getElementById('studioReleaseSelect').value=String(ri<0?0:ri);studioReleaseForm();toast('Сборка сохранена локально','success');if(e.submitter?.value==='publish')publishCatalog(p.name);
+    rememberProject(p.name);f.secondary=f.secondary==='1';f.files=files.slice();if(f.url&&!f.files.some(x=>x.url===f.url))f.files.unshift({name:'Сборка',url:f.url,size:f.size});if(!f.files.length)return toast('Добавьте файл или ссылку','error');p.releases=p.releases||[];if(ri<0)p.releases.unshift({...f,version:f.version.trim(),notes:f.notes.trim()});else p.releases[ri]={...p.releases[ri],...f,version:f.version.trim(),notes:f.notes.trim()};
+    localStorage.setItem('slopers-v1',JSON.stringify(data));markDirty(true);renderAll();openStudio('releases');document.getElementById('studioReleaseProject').value=String(pi);studioReleaseForm();document.getElementById('studioReleaseSelect').value=String(ri<0?0:ri);studioReleaseForm();toast('Сборка сохранена локально','success');if(publish){p.draft=false;markDirty(true);publishCatalog(p.name);}else if(!p.draft){revealProject(p.name);toast('Сборка сохранена локально, не опубликована.');}
   };
   document.getElementById('studioDeleteRelease')?.addEventListener('click',()=>{if(confirm('Удалить эту сборку из проекта?')){p.releases.splice(ri,1);localStorage.setItem('slopers-v1',JSON.stringify(data));markDirty(true);renderAll();openStudio('releases')}});
 }
@@ -155,7 +159,7 @@ function studioTeamForm(){
   const form=document.getElementById('studioTeamForm');
   if(i>=0&&!canEditTeam(t)){form.querySelectorAll('input,textarea,button').forEach(el=>el.disabled=true);form.insertAdjacentHTML('afterbegin','<p>Этот профиль может изменить его владелец или владелец репозитория.</p>');}
   if(gh&&(i<0||canEditTeam(t)))for(const field of ['avatar','banner'])bindStudioPicker(form,field,true,false,items=>{form.elements[field].value=items[0].url;const img=form.querySelector('[data-preview="'+field+'"]');img.src=items[0].url;img.hidden=false});
-  form.onsubmit=e=>{e.preventDefault();if(form.dataset.uploading)return toast('Дождитесь загрузки','error');const publish=e.submitter?.value==='publish';if(!gh|| (i>=0&&!canEditTeam(t)) || (i<0&&team.some(x=>String(x.githubId)===String(gh.user.id))))return toast('Можно редактировать только собственный GitHub-профиль','error');const f=Object.fromEntries(new FormData(form));if(i<0||!isStudioOwner()||String(t.githubId)===String(gh.user.id)){f.githubId=gh.user.id;f.githubLogin=gh.user.login;}else if(!t.githubId&&String(t.githubLogin||t.name).toLowerCase()===gh.user.login.toLowerCase()){f.githubId=gh.user.id;f.githubLogin=gh.user.login;}f.name=f.name.trim();if(!f.name)return toast('Укажите имя','error');if(team.some((x,j)=>j!==i&&x.name.toLowerCase()===f.name.toLowerCase()))return toast('Имя профиля должно быть уникальным','error');if(i<0)team.push(f);else team[i]={...team[i],...f};localStorage.setItem('slopers-team',JSON.stringify(team));markDirty(true);renderAll();openStudio('team');document.getElementById('studioTeamSelect').value=String(i<0?team.length-1:i);studioTeamForm();toast('Профиль сохранён локально','success');if(publish)publishCatalog()};
+  form.onsubmit=e=>{e.preventDefault();if(publishing)return toast('Дождитесь завершения публикации');if(form.dataset.uploading)return toast('Дождитесь загрузки','error');const publish=e.submitter?.value==='publish';if(i>=0&&team[i]!==t)return toast('Команда изменилась. Откройте профиль заново','error');if(!gh|| (i>=0&&!canEditTeam(t)) || (i<0&&team.some(x=>String(x.githubId)===String(gh.user.id))))return toast('Можно редактировать только собственный GitHub-профиль','error');const f=Object.fromEntries(new FormData(form));if(i<0||!isStudioOwner()||String(t.githubId)===String(gh.user.id)){f.githubId=gh.user.id;f.githubLogin=gh.user.login;}else if(!t.githubId&&String(t.githubLogin||t.name).toLowerCase()===gh.user.login.toLowerCase()){f.githubId=gh.user.id;f.githubLogin=gh.user.login;}f.name=f.name.trim();if(!f.name)return toast('Укажите имя','error');if(team.some((x,j)=>j!==i&&x.name.toLowerCase()===f.name.toLowerCase()))return toast('Имя профиля должно быть уникальным','error');if(i<0)team.push(f);else team[i]={...team[i],...f};localStorage.setItem('slopers-team',JSON.stringify(team));markDirty(true);renderAll();openStudio('team');document.getElementById('studioTeamSelect').value=String(i<0?team.length-1:i);studioTeamForm();toast('Профиль сохранён локально','success');if(publish)publishCatalog(null,'team')};
   document.getElementById('studioDeleteTeam')?.addEventListener('click',()=>{if(canEditTeam(t)&&confirm('Удалить свой профиль разработчика?')){team.splice(i,1);localStorage.setItem('slopers-team',JSON.stringify(team));markDirty(true);renderAll();openStudio('team')}});
 }
 function bindStudioForms(){
@@ -204,12 +208,12 @@ async function remoteJson(repo,path,token){
 }
 function publishStudioPreview(){
   if(!gh)return toast('Сначала подключите GitHub','error');
-  if(data.some(p=>p.draft)&&!data.some(p=>!p.draft))return toast('Все проекты являются черновиками. Откройте проект и нажмите «Сохранить и опубликовать».','error');
-  publishCatalog();
+  
+  publishCatalog(pendingProject);
 }
 function catalogCanonical(v){if(Array.isArray(v))return v.map(catalogCanonical);if(v&&typeof v==='object')return Object.fromEntries(Object.keys(v).sort().map(k=>[k,catalogCanonical(v[k])]));return v}
 function catalogEqual(a,b){return JSON.stringify(catalogCanonical(a))===JSON.stringify(catalogCanonical(b))}
-async function publishCatalog(projectName=null){
+async function publishCatalog(projectName=null,destination=null){
   if(publishing)return toast('Публикация уже выполняется');if(!gh)return toast('Подключите GitHub','error');publishing=true;const session=gh;
   const snapshot=JSON.stringify([data,team]);
   const payload={'games.json':JSON.parse(JSON.stringify(data.filter(p=>!p.draft))),'team.json':JSON.parse(JSON.stringify(team))};
@@ -232,7 +236,7 @@ async function publishCatalog(projectName=null){
     if(Object.keys(writes).length){
     const base=(await api('/git/commits/'+head)).tree.sha;
     const tree=await post('/git/trees',{base_tree:base,tree:Object.entries(writes).map(([path,obj])=>({path,mode:'100644',type:'blob',content:JSON.stringify(obj,null,2)}))});
-    const commit=await post('/git/commits',{message:'Studio 0.11.11: обновление каталога',tree:tree.sha,parents:[head]});
+    const commit=await post('/git/commits',{message:'Studio 0.11.13: обновление каталога',tree:tree.sha,parents:[head]});
     if(gh!==session)throw Error('Сессия изменилась');
     await api('/git/refs/heads/'+session.branch.split('/').map(encodeURIComponent).join('/'),{method:'PATCH',body:JSON.stringify({sha:commit.sha,force:false})});
     }
@@ -249,12 +253,7 @@ async function publishCatalog(projectName=null){
     if(!studioDirty){studioStore('slopers-v1',null);studioStore('slopers-team',null);store('slopers-confirmed',JSON.stringify({repo:session.repo,games:payload['games.json'],team:payload['team.json'],at:Date.now()}));}renderAll();
     setPublicationState('GitHub подтвердил · '+new Date().toLocaleTimeString()+(changed?' · есть новые правки':data.some(p=>p.draft)?' · остались черновики':''));
     if(studioDialog().open){const d=studioDialog();d.querySelector('.dirty-state')?.classList.toggle('visible',studioDirty);}
-    if(projectName&&!changed&&studioDialog().open&&data.some(p=>p.name===projectName&&!p.draft)){
-      closeStudio();filter='Все проекты';onlyFav=false;$('favoritesFilter')?.classList.remove('active');if($('librarySearch'))$('librarySearch').value='';if($('categoryFilter'))$('categoryFilter').value=filter;showPage('library');
-      const card=[...document.querySelectorAll('#libraryGrid .project-card')].find(el=>data[Number(el.dataset.projectIndex)]?.name===projectName);
-      if(card){card.classList.add('just-published');card.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});setTimeout(()=>card.classList.remove('just-published'),4500);}
-      toast('Опубликовано: '+projectName+' · GitHub подтвердил. Pages обновится отдельно.','success');
-    }else toast('Каталог подтверждён GitHub. Pages обновится отдельно.','success');
+    if(!changed){rememberProject(null);if(destination==='team'){closeStudio();closeProject();showPage('team');toast('Профиль опубликован · GitHub подтвердил.','success');}else if(projectName&&data.some(p=>p.name===projectName&&!p.draft)){revealProject(projectName);toast('Опубликовано: '+projectName+' · GitHub подтвердил.','success');}else {closeStudio();closeProject();showPage('library');toast('Каталог подтверждён GitHub.','success');}}else toast('GitHub подтвердил отправленную версию. Остались новые правки.','success');
   }catch(e){setPublicationState('Ошибка публикации: '+e.message);toast(e.message,'error')}finally{publishing=false}
 }
 
@@ -272,6 +271,7 @@ function bindStudioMedia(){
 
 document.getElementById('admin')?.addEventListener('click',()=>{try{openStudio()}catch(e){studioDialog().close();toast('Не удалось открыть Studio: '+e.message,'error')}});
 async function restoreStudioSession(){
+  await publicReady;
   let saved;try{saved=JSON.parse(sessionStorage.getItem(sessionKey)||'null')}catch{return}if(!saved)return;
   try{const r=await fetch('https://api.github.com/user',{headers:{Authorization:'Bearer '+saved.token,Accept:'application/vnd.github+json'},cache:'no-store'});if(!r.ok)throw Error('Сессия недоступна');const user=await r.json(),info=await githubApi(saved.repo,{},saved.token);if(!info.permissions?.push)throw Error('Нет прав записи');const a=await remoteJson(saved.repo,'games.json',saved.token),b=await remoteJson(saved.repo,'team.json',saved.token);gh={repo:saved.repo,token:saved.token,user,remember:true,branch:info.default_branch,sha:studioDirty?(saved.sha||readCatalogBase(saved.repo)||{}):{'games.json':a.sha,'team.json':b.sha}};rememberSession();adminStatus();if(!studioDirty){if(a.json)data=validateCatalog(a.json);if(b.json)team=validateTeam(b.json);renderAll()}if(studioDialog().open)openStudio(studioTab)}catch(e){gh=null;adminStatus();toast('Не удалось восстановить GitHub: '+e.message,'error')}
 }

@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="overhaul.css?v=0.7">
   <link rel="stylesheet" href="motion.css?v=0.7">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="stylesheet" href="polish.css?v=0.11">
+  <link rel="stylesheet" href="polish.css?v=0.11.2">
 </head>
 <body>
   <aside class="sidebar" aria-label="Основная навигация">
@@ -63,7 +63,7 @@
       </div>
       <div class="library-tools">
         <label class="search-field"><span aria-hidden="true">⌕</span><input id="librarySearch" type="search" placeholder="Поиск по названию, платформе или автору"></label>
-        <select id="categoryFilter" aria-label="Категория"><option value="Все проекты">Все категории</option><option>В разработке</option><option>Релиз</option><option>Закрытые</option></select>
+        <select id="categoryFilter" aria-label="Категория"><option value="Все проекты">Все категории</option><option>Концепция</option><option>В разработке</option><option>Pre-Alpha</option><option>Alpha</option><option>Beta</option><option>Ранний доступ</option><option>Релиз</option><option>На паузе</option><option>Архив</option><option>Отменён</option><option>Закрытые</option></select>
         <select id="librarySort" aria-label="Сортировка"><option value="default">По умолчанию</option><option value="recent">Недавно обновлялись</option><option value="name">По названию</option></select>
         <button id="favoritesFilter" class="filter-button">☆ Избранное</button>
       </div>
@@ -87,9 +87,9 @@
   <dialog id="appearanceDialog" class="appearance-dialog"></dialog>
   <div id="toastRegion" class="toast-region" aria-live="polite"></div>
 
-  <script src="app.js?v=0.11"></script>
-  <script src="studio.js?v=0.11"></script>
+  <script src="app.js?v=0.11.2"></script>
+  <script src="studio.js?v=0.11.2"></script>
   <script src="upgrade.js?v=0.7"></script>
-  <script src="motion.js?v=0.9"></script>
+  <script src="motion.js?v=0.11.2"></script>
 </body>
 </html>

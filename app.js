@@ -9,7 +9,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safe = s => { try { const u = new URL(s); return u.protocol === 'https:' ? u.href : ''; } catch { return ''; } };
 const store = (key, value) => { try { if (value === undefined) return localStorage.getItem(key); if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value); } catch {} };
-const toast = (message, tone='neutral') => { const region=$('toastRegion'); const el=document.createElement('div'); el.className=`toast ${tone}`; el.innerHTML=`<span class="toast-mark">${tone==='success'?'✓':tone==='error'?'!':'•'}</span><span>${esc(message)}</span>`; region.append(el); requestAnimationFrame(()=>el.classList.add('visible')); setTimeout(()=>{el.classList.remove('visible');setTimeout(()=>el.remove(),220)},3600); };
+const toast = (message, tone='neutral') => { const dialogs=[...document.querySelectorAll('dialog[open]')]; const top=dialogs.at(-1); let region=top?.querySelector(':scope > .dialog-toast-region'); if(top&&!region){region=document.createElement('div');region.className='toast-region dialog-toast-region';region.setAttribute('aria-live','polite');top.append(region)} region=region||$('toastRegion'); const el=document.createElement('div'); el.className=`toast ${tone}`; el.innerHTML=`<span class="toast-mark">${tone==='success'?'✓':tone==='error'?'!':'•'}</span><span>${esc(message)}</span>`; region.append(el); requestAnimationFrame(()=>el.classList.add('visible')); setTimeout(()=>{el.classList.remove('visible');setTimeout(()=>el.remove(),220)},3600); };
 
 let data = [
   {name:'POST-13',category:'В разработке',releases:[]},
@@ -165,6 +165,7 @@ function openProjectByName(name){
 }
 
 function openProject(p){
+  if(!p)return;
   const d=$('projectDialog'), r=getLatest(p), shots=String(p.shots||'').split('\n').map(safe).filter(Boolean);
   const related=data.filter(x=>x!==p&&!x.draft&&!x.archived&&(String(p.related||'').split('\n').map(v=>v.trim().toLowerCase()).includes(x.name.toLowerCase())||String(x.related||'').split('\n').map(v=>v.trim().toLowerCase()).includes(p.name.toLowerCase())));const similar=data.filter(x=>x!==p&&!x.draft&&!x.archived&&!related.includes(x)).slice(0,4);
   d.innerHTML=`<div class="project-page">
@@ -178,7 +179,7 @@ function openProject(p){
         <section><span class="eyebrow">О проекте</span><h2>${esc(p.name)}</h2><div class="project-description">${projectDescription(p.description)}</div></section>
         ${shots.length?`<section><div class="section-heading compact"><div><span class="eyebrow">Media</span><h2>Галерея</h2></div></div><div class="gallery-grid">${shots.slice(0,12).map(u=>`<button class="gallery-shot" data-shot="${esc(u)}"><img src="${esc(u)}" alt="Скриншот ${esc(p.name)}" loading="lazy"></button>`).join('')}</div></section>`:''}
         ${p.requirements||p.platforms||p.roadmap?`<section class="project-details">${p.platforms?`<article><span class="eyebrow">Платформы</span><h3>${esc(p.platforms)}</h3></article>`:''}${p.requirements?`<article><span class="eyebrow">Системные требования</span><p>${esc(p.requirements)}</p></article>`:''}${p.roadmap?`<article><span class="eyebrow">Разработка</span><p>${esc(p.roadmap)}</p></article>`:''}</section>`:''}
-        ${p.releases?.length?`<section><span class="eyebrow">История</span><h2>Версии</h2><div class="version-timeline">${p.releases.map(x=>`<article><time>${esc(x.date||'Дата не указана')}</time><div><h3>${esc(x.version||'Без номера')}</h3><p>${esc(x.notes||'Описание изменений не указано.')}</p>${download(x)}</div></article>`).join('')}</div></section>`:''}
+        ${p.releases?.length?`<section><span class="eyebrow">История</span><h2>Версии</h2><div class="version-timeline">${p.releases.map(x=>`<article><time>${esc(x.date||'Дата не указана')}</time><div><h3>${esc(x.version||'Без номера')} ${x.channel?' · '+esc(x.channel):''}</h3><small>${esc(x.author||'')}</small><p>${esc(x.notes||'Описание изменений не указано.')}</p>${Array.isArray(x.files)&&x.files.length?x.files.map(f=>`<div>${esc(f.name||'Файл')} · ${esc(f.size||'')} ${download(f)}</div>`).join(''):download(x)}${typeof gh!=='undefined'&&gh?`<button class="secondary-button" data-edit-build="${p.releases.indexOf(x)}">Редактировать сборку</button>`:''}</div></article>`).join('')}</div></section>`:''}
       </div>
       <aside class="project-sidebar">
         <section><span class="eyebrow">Сборка</span><dl><div><dt>Последняя версия</dt><dd>${esc(r?.version||'Нет релиза')}</dd></div><div><dt>Обновление</dt><dd>${esc(r?.date||'Не указано')}</dd></div><div><dt>Платформы</dt><dd>${esc(p.platforms||'Не указано')}</dd></div><div><dt>Размер</dt><dd>${esc(r?.size||p.size||'Не указано')}</dd></div></dl></section>
@@ -188,13 +189,14 @@ function openProject(p){
     ${related.length?`<section class="similar-section"><h2>Связанные проекты</h2><div class="project-grid">${related.map(x=>projectCard(x)).join('')}</div></section>`:''}
     ${similar.length?`<section class="similar-section"><div class="section-heading compact"><div><span class="eyebrow">Ещё проекты</span><h2>Похожие проекты</h2></div></div><div class="project-grid">${similar.map(x=>projectCard(x)).join('')}</div></section>`:''}
   </div>`;
-  d.showModal();
+  d.getAnimations().forEach(a=>a.cancel());d.classList.remove('closing');if(!d.open)d.showModal();
   history.replaceState(null,'',location.pathname+`#game=${encodeURIComponent(p.name)}`);
-  d.querySelector('[data-close]').onclick=()=>closeProject();d.querySelector('#editCurrentProject')?.addEventListener('click',()=>{closeProject();openStudio('projects');document.getElementById('studioProjectSelect').value=String(data.indexOf(p));studioProjectForm()});
+  d.oncancel=e=>{e.preventDefault();closeProject()};d.querySelector('[data-close]').onclick=()=>closeProject();d.querySelector('#editCurrentProject')?.addEventListener('click',()=>{closeProject();openStudio('projects');document.getElementById('studioProjectSelect').value=String(data.indexOf(p));studioProjectForm()});
   d.querySelector('#copyProjectLink')?.addEventListener('click',()=>navigator.clipboard?.writeText(location.origin+location.pathname+`#game=${encodeURIComponent(p.name)}`).then(()=>toast('Ссылка скопирована','success')).catch(()=>toast('Не удалось скопировать','error')));
+  d.querySelectorAll('[data-edit-build]').forEach(b=>b.onclick=()=>{closeProject();openStudio('releases');document.getElementById('studioReleaseProject').value=String(data.indexOf(p));studioReleaseForm();document.getElementById('studioReleaseSelect').value=b.dataset.editBuild;studioReleaseForm()});
   d.querySelectorAll('[data-shot]').forEach(b=>b.onclick=()=>openLightbox(b.dataset.shot,shots));
 }
-function closeProject(){ $('projectDialog').close(); history.replaceState(null,'',location.pathname+'#library'); }
+function closeProject(){ const d=$('projectDialog');d.getAnimations().forEach(a=>a.cancel());if(d.open)d.close(); history.replaceState(null,'',location.pathname+'#library'); }
 function openLightbox(src,shots){
   const d=$('projectDialog'); let i=shots.indexOf(src);
   const el=document.createElement('dialog'); el.className='lightbox'; el.innerHTML=`<button class="project-close" data-close>×</button><img src="${esc(src)}" alt=""><div><button id="prevShot">←</button><span>${i+1}/${shots.length}</span><button id="nextShot">→</button></div>`; d.append(el); el.showModal();
@@ -204,7 +206,7 @@ function openLightbox(src,shots){
 function openSearch(){
   const d=$('searchDialog');
   d.innerHTML=`<div class="dialog-shell"><div class="dialog-head"><div><span class="eyebrow">Быстрый поиск</span><h2>Найти в SLOPERS</h2></div><button data-close>×</button></div><label class="command-search"><span>⌕</span><input id="commandInput" placeholder="Проект, разработчик, версия…" autocomplete="off"></label><div id="commandResults"></div></div>`;
-  d.showModal(); const input=$('commandInput');
+  d.getAnimations().forEach(a=>a.cancel());d.classList.remove('closing');if(!d.open)d.showModal(); const input=$('commandInput');
   const update=()=>{ const q=input.value.trim().toLowerCase(); const projects=data.filter(p=>`${p.name} ${p.description||''} ${p.platforms||''} ${p.releases?.map(r=>r.version).join(' ')}`.toLowerCase().includes(q)).slice(0,12); $('commandResults').innerHTML=projects.map(p=>`<button class="command-result" data-result="${esc(p.name)}"><span>${projectMark(p)}</span><span><strong>${esc(p.name)}</strong><small>${esc(getLatest(p)?.version||p.category||'Проект')}</small></span><b>↗</b></button>`).join('')||'<div class="empty-state inline"><span>⌕</span><p>Совпадений не найдено.</p></div>'; d.querySelectorAll('[data-result]').forEach(b=>b.onclick=()=>{d.close();openProject(data.find(p=>p.name===b.dataset.result));}); };
   input.oninput=update; d.querySelector('[data-close]').onclick=()=>d.close(); update(); input.focus();
 }
@@ -228,7 +230,7 @@ function openDeveloper(t){
     <div class="developer-profile-body"><section><h2>О разработчике</h2><p>${esc(t.bio||'Информация не указана.')}</p>${safe(t.social)?`<a class="secondary-button" href="${esc(safe(t.social))}" target="_blank" rel="noopener noreferrer">Социальная ссылка ↗</a>`:''}</section><section><h2>Публикации</h2><div class="developer-stats"><div><strong>${works.length}</strong><span>Проектов</span></div><div><strong>${publications}</strong><span>Публикаций</span></div></div></section></div>
     ${works.length?`<section class="similar-section"><div class="section-heading compact"><div><span class="eyebrow">Витрина</span><h2>Проекты разработчика</h2></div></div><div class="project-grid">${works.map(p=>projectCard(p)).join('')}</div></section>`:''}
   </div>`;
-  d.showModal();d.querySelector('[data-close]').onclick=()=>d.close();
+  d.getAnimations().forEach(a=>a.cancel());d.classList.remove('closing');if(!d.open)d.showModal();d.oncancel=e=>{e.preventDefault();closeProject()};d.querySelector('[data-close]').onclick=()=>closeProject();
 }
 
 document.querySelectorAll('.nav-item').forEach(b=>b.onclick=()=>showPage(b.dataset.page));

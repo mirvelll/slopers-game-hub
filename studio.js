@@ -4,7 +4,8 @@ let publishing=false, gh=null, studioDirty=localStorage.getItem('slopers-dirty')
 let publicationState='';
 function setPublicationState(value){publicationState=value;const el=document.getElementById('publicationState');if(el)el.textContent=value;}
 const sessionKey='slopers-github-session';
-function rememberSession(){try{if(gh&&gh.remember)sessionStorage.setItem(sessionKey,JSON.stringify({repo:gh.repo,token:gh.token,sha:gh.sha}));else sessionStorage.removeItem(sessionKey)}catch{}}
+function readCatalogBase(repo){try{return JSON.parse(localStorage.getItem('slopers-base:'+repo)||'null')}catch{return null}}
+function rememberSession(){try{if(gh&&Object.keys(gh.sha||{}).length)localStorage.setItem('slopers-base:'+gh.repo,JSON.stringify(gh.sha));if(gh&&gh.remember)sessionStorage.setItem(sessionKey,JSON.stringify({repo:gh.repo,token:gh.token,sha:gh.sha}));else sessionStorage.removeItem(sessionKey)}catch{}}
 function markDirty(value){studioDirty=value;studioStore('slopers-dirty',value?'1':null)}
 function adminStatus(){const b=document.getElementById('admin');if(b)b.querySelector('span:last-child').textContent=gh?'Studio · '+gh.user.login:'Studio';const q=document.getElementById('quickNewProject');if(q)q.hidden=!gh;}
 const studioDialog=()=>document.getElementById('studioDialog');
@@ -80,7 +81,7 @@ function studioCategories(){
   return `<div class="studio-section-head"><div><span class="eyebrow">Taxonomy</span><h2>Категории проектов</h2></div></div><div class="category-grid">${categories.map(c=>`<article><span></span><div><strong>${esc(c)}</strong><small>${data.filter(p=>p.category===c).length} проектов</small></div></article>`).join('')}</div><p class="muted">Категории синхронизированы с публичными фильтрами. Смена категории доступна в форме проекта.</p>`;
 }
 function studioSettings(){
-  return `<div class="studio-section-head"><div><span class="eyebrow">Session</span><h2>Настройки Studio</h2></div></div>${gh?`<div class="studio-account"><img src="${esc(gh.user.avatar_url)}" alt=""><div><strong>${esc(gh.user.login)}</strong><p>GitHub: доступ к записи в репозиторий</p></div>${gh.user.login.toLowerCase()===gh.repo.split('/')[0].toLowerCase()?'<button type="button" id="studioCleanup" class="danger-button">Очистить каталог и команду</button>':''}<button id="studioLogout" class="secondary-button">Выйти</button></div>`:`<p>Локальный режим: изменения не публикуются.</p>`}<div class="studio-help"><details><summary>Как подключить GitHub и зачем это нужно?</summary><p>GitHub хранит каталог игр и файлы сайта. Подключение позволяет публиковать изменения для всех посетителей.</p><ol><li>Владелец добавляет ваш GitHub-аккаунт в Collaborators с правом записи.</li><li>Создайте <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">fine-grained токен</a> только для нужного репозитория с Contents: Read and write.</li><li>Введите репозиторий и свой токен ниже. Не передавайте токен другим людям.</li></ol><p>Для личного репозитория у приглашённых пользователей могут быть ограничения fine-grained токенов. Используйте организацию GitHub при необходимости.</p></details></div><form id="studioGitForm" class="studio-form"><div class="form-grid"><label>Репозиторий<input name="repo" value="${esc(gh?.repo||localStorage.getItem('slopers-repo')||guessRepo())}" placeholder="owner/repository"></label><label>Fine-grained токен<input name="token" type="password" autocomplete="off" placeholder="Введите личный токен"></label></div><label class="studio-remember"><input type="checkbox" name="remember" ${!gh||gh.remember?'checked':''}><span>Сохранять подключение при F5<small>Только в этой вкладке на доверенном устройстве</small></span></label><div class="studio-git-actions"><button class="primary-button">Подключить GitHub</button>${gh?'<button type="button" id="studioCheck" class="secondary-button">Проверить подключение</button>':''}</div></form><div class="studio-preview-card"><div><span class="eyebrow">Safety</span><h3>Публикация защищена</h3><p>Перед изменением каталогов проверяется актуальный SHA ветки и токен не отправляется в репозиторий.</p></div><button id="studioPublish" class="primary-button">Опубликовать изменения</button></div>`;
+  return `<div class="studio-section-head"><div><span class="eyebrow">Session</span><h2>Настройки Studio</h2></div></div>${gh?`<div class="studio-account"><img src="${esc(gh.user.avatar_url)}" alt=""><div><strong>${esc(gh.user.login)}</strong><p>GitHub: доступ к записи в репозиторий</p></div>${gh.user.login.toLowerCase()===gh.repo.split('/')[0].toLowerCase()?'<button type="button" id="studioCleanup" class="danger-button">Очистить каталог и команду</button>':''}<button id="studioLogout" class="secondary-button">Выйти</button></div>`:`<p>Локальный режим: изменения не публикуются.</p>`}<div class="studio-help"><details><summary>Как подключить GitHub и зачем это нужно?</summary><p>GitHub хранит каталог игр и файлы сайта. Подключение позволяет публиковать изменения для всех посетителей.</p><ol><li>Владелец добавляет ваш GitHub-аккаунт в Collaborators с правом записи.</li><li>Создайте <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">fine-grained токен</a> только для нужного репозитория с Contents: Read and write.</li><li>Введите репозиторий и свой токен ниже. Не передавайте токен другим людям.</li></ol><p>Для личного репозитория у приглашённых пользователей могут быть ограничения fine-grained токенов. Используйте организацию GitHub при необходимости.</p></details></div><form id="studioGitForm" class="studio-form"><div class="form-grid"><label>Репозиторий<input name="repo" value="${esc(gh?.repo||localStorage.getItem('slopers-repo')||guessRepo())}" placeholder="owner/repository"></label><label>Fine-grained токен<input name="token" type="password" autocomplete="off" placeholder="Введите личный токен"></label></div><label class="studio-remember"><input type="checkbox" name="remember" ${!gh||gh.remember?'checked':''}><span>Сохранять подключение при F5<small>Только в этой вкладке на доверенном устройстве</small></span></label><div class="studio-git-actions"><button class="primary-button">Подключить GitHub</button>${gh?'<button type="button" id="studioCheck" class="secondary-button">Проверить подключение</button>':''}</div></form><div class="studio-preview-card"><div><span class="eyebrow">Safety</span><h3>Публикация защищена</h3><p>Проверяются версии файлов каталога. При конфликте можно сравнить обе версии и выбрать действие.</p></div></div>`;
 }
 
 function normalizedName(v){return String(v||'').normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase('ru')}
@@ -92,13 +93,13 @@ function studioProjectForm(){
     <label>Статус проекта<select name="category">${["Концепция", "В разработке", "Pre-Alpha", "Alpha", "Beta", "Ранний доступ", "Релиз", "На паузе", "Архив", "Отменён", "Закрытые"].map(c=>`<option ${p.category===c?'selected':''}>${esc(c)}</option>`).join('')}</select></label><label>Платформы<input name="platforms" value="${escField(p.platforms)}" placeholder="Windows, Linux…"></label>
     <label class="wide">Описание <small>Поддерживаются заголовки, списки и жирный текст Markdown.</small><textarea name="description" rows="8">${escField(p.description)}</textarea></label>
     <label class="wide">Связанные проекты (точные названия, по одному на строку)<textarea name="related" rows="2">${escField(p.related)}</textarea></label><div class="wide studio-file-grid">${studioImageField('cover','Обложка',p.cover)}${studioImageField('banner','Баннер',p.banner)}</div>
-    <div class="wide">${studioFilePicker('projectBuild','Файлы проекта',false,true)}<label>Версия прикреплённых сборок<input id="projectBuildVersion" placeholder="1.0.0" value="1.0.0"></label><small>Каждый файл станет отдельной сборкой. Можно также добавить ссылку в разделе «Сборки».</small></div>
+    <div class="wide">${studioFilePicker('projectBuild','Файлы проекта',false,true)}<label>Версия прикреплённых сборок<input id="projectBuildVersion" placeholder="1.0.0" value="1.0.0"></label><small>Все выбранные файлы войдут в одну версию. Можно также добавить ссылку в разделе «Сборки».</small></div>
     ${i<0?'<details class="wide"><summary>Дополнительные настройки проекта</summary><div class="form-grid">':''}    <label>Трейлер<input name="trailer" type="url" value="${escField(p.trailer)}" placeholder="https://…"></label><label>Баг-репорты<input name="bugs" type="url" value="${escField(p.bugs)}" placeholder="https://…"></label>
     <div class="wide">${studioFilePicker('projectShots','Загрузить скриншоты',true,true)}</div><label class="wide">Скриншоты<textarea name="shots" rows="3" placeholder="Одна HTTPS-ссылка на строку">${escField(p.shots)}</textarea></label>
     <label class="wide">Системные требования<textarea name="requirements" rows="3">${escField(p.requirements)}</textarea></label>
     <label class="wide">Roadmap<textarea name="roadmap" rows="3">${escField(p.roadmap)}</textarea></label>${i<0?'</div></details>':''}
   </div><div class="studio-form-checks"><label><input type="checkbox" name="featured" ${p.featured?'checked':''}>Рекомендуемый проект</label><label><input type="checkbox" name="draft" ${p.draft?'checked':''}>Черновик</label><label><input type="checkbox" name="archived" ${p.archived?'checked':''}>Архив</label></div>
-  <div class="studio-form-actions"><button class="primary-button">${i<0?'Сохранить черновик':'Сохранить черновик'}</button><button class="primary-button" type="submit" value="publish" ${gh?'':'disabled'}>Сохранить и опубликовать</button>${i>=0?'<button type="button" id="studioDuplicateProject" class="secondary-button">Дублировать</button><button type="button" id="studioDeleteProject" class="danger-button">Удалить проект</button>':''}</div>`;
+  <div class="studio-form-actions"><button class="primary-button">Сохранить локально</button><button class="primary-button" type="submit" value="publish" ${gh?'':'disabled'}>Сохранить и опубликовать</button>${i>=0?'<button type="button" id="studioDuplicateProject" class="secondary-button">Дублировать</button><button type="button" id="studioDeleteProject" class="danger-button">Удалить проект</button>':''}</div>`;
   const form=document.getElementById('studioProjectForm');
   const attachments=[];
   for(const field of ['cover','banner'])bindStudioPicker(form,field,true,false,items=>{form.elements[field].value=items[0].url;form.querySelector('[data-preview="'+field+'"]').src=items[0].url;form.querySelector('[data-preview="'+field+'"]').hidden=false});
@@ -106,9 +107,9 @@ function studioProjectForm(){
   bindStudioPicker(form,'projectBuild',false,true,items=>{attachments.push(...items);renderAttachments()});
   function renderAttachments(){const list=form.querySelector('#projectBuildAttachments');list.replaceChildren();attachments.forEach((item,j)=>{const row=document.createElement('div');row.className='studio-file-row';const name=document.createElement('span');name.textContent=item.name+' · '+item.size;const remove=document.createElement('button');remove.type='button';remove.className='secondary-button';remove.textContent='Убрать';remove.onclick=()=>{attachments.splice(j,1);renderAttachments()};row.append(name,remove);list.append(row)})}
   form.onsubmit=e=>{
-    e.preventDefault();const publish=e.submitter?.value==='publish';if(publish&&form.elements.draft.checked)return toast('Снимите отметку Черновик для публикации проекта','error');if(form.dataset.uploading)return toast('Дождитесь загрузки файлов','error');const f=Object.fromEntries(new FormData(form));const q={releases:[],...p,...f,name:f.name.trim().replace(/\s+/g,' '),featured:!!f.featured,draft:!!f.draft,archived:!!f.archived};
+    e.preventDefault();const publish=e.submitter?.value==='publish';if(form.dataset.uploading)return toast('Дождитесь загрузки файлов','error');const f=Object.fromEntries(new FormData(form));const q={releases:[],...p,...f,name:f.name.trim().replace(/\s+/g,' '),featured:!!f.featured,draft:publish?false:!!f.draft,archived:!!f.archived};
     if(!q.name)return toast('Укажите название проекта','error');if(data.some((x,j)=>j!==i&&normalizedName(x.name)===normalizedName(q.name)))return toast('Название проекта должно быть уникальным','error');
-    if(attachments.length){const version=form.querySelector('#projectBuildVersion').value.trim();if(!version)return toast('Укажите версию сборки','error');const added=[{version,date:new Date().toISOString().slice(0,10),author:gh?.user?.login||'Команда SLOPERS',size:attachments[0].size,url:attachments[0].url,files:attachments.slice(),notes:''}];if(added.some(a=>q.releases.some(r=>r.version===a.version)))return toast('Такая версия уже есть','error');q.releases=[...added,...q.releases]}
+    if(attachments.length){const version=form.querySelector('#projectBuildVersion').value.trim();if(!version)return toast('Укажите версию сборки','error');const added=[{version,date:new Date().toISOString().slice(0,10),author:gh?.user?.login||'Команда SLOPERS',size:attachments[0].size,url:attachments[0].url,files:attachments.slice(),notes:''}];if(added.some(a=>q.releases.some(r=>normalizedName(r.version)===normalizedName(a.version))))return toast('Такая версия уже есть','error');q.releases=[...added,...q.releases]}
     if(i<0)data.push(q);else data[i]=q;localStorage.setItem('slopers-v1',JSON.stringify(data));markDirty(true);renderAll();openStudio('projects');document.getElementById('studioProjectSelect').value=String(i<0?data.length-1:i);studioProjectForm();toast('Проект сохранён локально','success');if(publish)publishCatalog();
   };
   document.getElementById('studioDuplicateProject')?.addEventListener('click',()=>{if(!confirm('Создать черновик-копию без сборок?'))return;let name=p.name+' — копия',n=2;while(data.some(x=>x.name.toLowerCase()===name.toLowerCase()))name=p.name+' — копия '+n++;data.push({...JSON.parse(JSON.stringify(p)),name,draft:true,featured:false,archived:false,releases:[]});localStorage.setItem('slopers-v1',JSON.stringify(data));markDirty(true);renderAll();openStudio('projects');document.getElementById('studioProjectSelect').value=String(data.length-1);studioProjectForm();toast('Черновик создан','success')});
@@ -122,13 +123,13 @@ function studioReleaseForm(){
   <div class="studio-form-actions"><button class="secondary-button">Сохранить черновик</button><button class="primary-button" value="publish" ${gh?'':'disabled'}>Сохранить и опубликовать</button>${ri>=0?'<button type="button" id="studioDeleteRelease" class="danger-button">Удалить сборку</button>':''}</div>`;
   const form=document.getElementById('studioReleaseForm');
   document.getElementById('studioReleaseSelect').onchange=studioReleaseForm;
-  const files=Array.isArray(r.files)?r.files.slice():r.url?[{name:'Сборка',url:r.url,size:r.size}]:[];
-  function drawFiles(){const list=form.querySelector('#releaseBuildAttachments');list.replaceChildren();files.forEach((item,j)=>{const row=document.createElement('div');row.className='studio-file-row';const name=document.createElement('span');name.textContent=item.name+' · '+(item.size||'');const remove=document.createElement('button');remove.type='button';remove.textContent='Убрать';remove.className='secondary-button';remove.onclick=()=>{files.splice(j,1);form.elements.url.value=files[0]?.url||'';drawFiles()};row.append(name,remove);list.append(row)})}
+  const files=Array.isArray(r.files)?r.files.map(x=>({...x})):r.url?[{name:'Сборка',url:r.url,size:r.size}]:[];
+  function drawFiles(){const list=form.querySelector('#releaseBuildAttachments');list.replaceChildren();files.forEach((item,j)=>{const row=document.createElement('div');row.className='studio-file-row';const name=document.createElement('input');name.value=item.name||'Файл';name.setAttribute('aria-label','Название файла');name.oninput=()=>item.name=name.value;const remove=document.createElement('button');remove.type='button';remove.textContent='Убрать';remove.className='secondary-button';remove.onclick=()=>{files.splice(j,1);form.elements.url.value=files[0]?.url||'';drawFiles()};row.append(name,remove);list.append(row)})}
   drawFiles();bindStudioPicker(form,'releaseBuild',false,true,items=>{files.push(...items);form.elements.url.value=files[0].url;form.elements.size.value=files[0].size;drawFiles()});
   form.onsubmit=e=>{
     e.preventDefault();if(form.dataset.uploading)return toast('Дождитесь загрузки','error');const f=Object.fromEntries(new FormData(form));if(!f.version.trim())return toast('Укажите номер версии','error');
     if(p.releases?.some((x,j)=>j!==ri&&String(x.version).toLowerCase()===f.version.trim().toLowerCase()))return toast('Такая версия уже есть','error');
-    f.files=files.filter(x=>x.url!==r.url||x.url===f.url);if(f.url&&!f.files.some(x=>x.url===f.url))f.files.unshift({name:'Сборка',url:f.url,size:f.size});p.releases=p.releases||[];if(ri<0)p.releases.unshift({...f,version:f.version.trim(),notes:f.notes.trim()});else p.releases[ri]={...p.releases[ri],...f,notes:f.notes.trim()};
+    f.files=files.slice();if(f.url&&!f.files.some(x=>x.url===f.url))f.files.unshift({name:'Сборка',url:f.url,size:f.size});p.releases=p.releases||[];if(ri<0)p.releases.unshift({...f,version:f.version.trim(),notes:f.notes.trim()});else p.releases[ri]={...p.releases[ri],...f,version:f.version.trim(),notes:f.notes.trim()};
     localStorage.setItem('slopers-v1',JSON.stringify(data));markDirty(true);renderAll();openStudio('releases');toast('Сборка сохранена локально','success');if(e.submitter?.value==='publish')publishCatalog();
   };
   document.getElementById('studioDeleteRelease')?.addEventListener('click',()=>{if(confirm('Удалить эту сборку из проекта?')){p.releases.splice(ri,1);localStorage.setItem('slopers-v1',JSON.stringify(data));markDirty(true);renderAll();openStudio('releases')}});
@@ -179,7 +180,7 @@ async function githubApi(path,opt={},token=gh?.token){
 async function connectStudioGit(e){
   e.preventDefault();const f=new FormData(e.target),repo=String(f.get('repo')).trim(),token=String(f.get('token')).trim();
   if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||!token)return toast('Укажите owner/repository и fine-grained токен','error');
-  try{const identity=await fetch('https://api.github.com/user',{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'},cache:'no-store'});if(!identity.ok)throw Error('Не удалось подтвердить GitHub-аккаунт');const user=await identity.json();const info=await githubApi(repo,{},token);if(!info.permissions?.push)throw Error('У аккаунта нет прав записи');const remoteGames=await remoteJson(repo,'games.json',token),remoteTeam=await remoteJson(repo,'team.json',token);if(!studioDirty){studioStore('slopers-v1',null);studioStore('slopers-team',null);if(remoteGames.json)data=validateCatalog(remoteGames.json);if(remoteTeam.json)team=validateTeam(remoteTeam.json);}const prior=gh?.repo===repo?gh.sha:null;gh={repo,token,user,remember:f.has('remember'),branch:info.default_branch,sha:studioDirty?(prior||{}):{'games.json':remoteGames.sha,'team.json':remoteTeam.sha}};studioStore('slopers-repo',repo);rememberSession();adminStatus();renderAll();openStudio('settings');toast('GitHub подключён','success')}catch(err){toast(err.message,'error')}
+  try{const identity=await fetch('https://api.github.com/user',{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'},cache:'no-store'});if(!identity.ok)throw Error('Не удалось подтвердить GitHub-аккаунт');const user=await identity.json();const info=await githubApi(repo,{},token);if(!info.permissions?.push)throw Error('У аккаунта нет прав записи');const remoteGames=await remoteJson(repo,'games.json',token),remoteTeam=await remoteJson(repo,'team.json',token);if(!studioDirty){studioStore('slopers-v1',null);studioStore('slopers-team',null);if(remoteGames.json)data=validateCatalog(remoteGames.json);if(remoteTeam.json)team=validateTeam(remoteTeam.json);}const prior=gh?.repo===repo?gh.sha:readCatalogBase(repo);gh={repo,token,user,remember:f.has('remember'),branch:info.default_branch,sha:studioDirty?(prior||{}):{'games.json':remoteGames.sha,'team.json':remoteTeam.sha}};studioStore('slopers-repo',repo);rememberSession();adminStatus();renderAll();openStudio('settings');toast('GitHub подключён','success')}catch(err){toast(err.message,'error')}
 }
 async function remoteJson(repo,path,token){
   try{const f=await githubApi(repo+'/contents/'+path,{},token);const json=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(f.content.replace(/\s/g,'')),c=>c.charCodeAt(0))));return{sha:f.sha,json}}catch(e){if(e.status===404)return{};throw e}
@@ -190,23 +191,32 @@ function publishStudioPreview(){
   publishCatalog();
 }
 async function publishCatalog(){
-  if(publishing||!gh)return;publishing=true;const session=gh;
+  if(publishing)return toast('Публикация уже выполняется');if(!gh)return toast('Подключите GitHub','error');publishing=true;const session=gh;
   const snapshot=JSON.stringify([data,team]);
   const payload={'games.json':JSON.parse(JSON.stringify(data.filter(p=>!p.draft))),'team.json':JSON.parse(JSON.stringify(team))};
   const api=(path,opt={})=>githubApi(session.repo+path,opt,session.token);
   const post=(path,body)=>api(path,{method:'POST',body:JSON.stringify(body)});
   setPublicationState('Публикация на GitHub…');
   try{
-    const head=(await api('/git/ref/heads/'+session.branch)).object.sha;
+    const head=(await api('/git/ref/heads/'+session.branch.split('/').map(encodeURIComponent).join('/'))).object.sha;
+    const writes={};
     for(const file of Object.keys(payload)){
       const remote=await remoteJson(session.repo,file+'?ref='+head,session.token);
-      if(remote.sha!==session.sha[file])throw Error('Конфликт каталога: сохраните резервную копию черновика и сравните изменения GitHub.');
+      if(JSON.stringify(remote.json)===JSON.stringify(payload[file]))continue;
+      writes[file]=payload[file];
+      if(remote.sha!==session.sha[file] || !Object.prototype.hasOwnProperty.call(session.sha,file)){
+        const approved=await resolveCatalogConflict(file,remote.json,payload[file]);
+        if(!approved)throw Error('Публикация отменена. Черновик сохранён.');
+      }
     }
-    const base=(await api('/git/commits/'+head)).tree.sha;
-    const tree=await post('/git/trees',{base_tree:base,tree:Object.entries(payload).map(([path,obj])=>({path,mode:'100644',type:'blob',content:JSON.stringify(obj,null,2)}))});
-    const commit=await post('/git/commits',{message:'Studio 0.11.2: обновление каталога',tree:tree.sha,parents:[head]});
     if(gh!==session)throw Error('Сессия изменилась');
-    await api('/git/refs/heads/'+session.branch,{method:'PATCH',body:JSON.stringify({sha:commit.sha,force:false})});
+    if(Object.keys(writes).length){
+    const base=(await api('/git/commits/'+head)).tree.sha;
+    const tree=await post('/git/trees',{base_tree:base,tree:Object.entries(writes).map(([path,obj])=>({path,mode:'100644',type:'blob',content:JSON.stringify(obj,null,2)}))});
+    const commit=await post('/git/commits',{message:'Studio 0.11.5: обновление каталога',tree:tree.sha,parents:[head]});
+    if(gh!==session)throw Error('Сессия изменилась');
+    await api('/git/refs/heads/'+session.branch.split('/').map(encodeURIComponent).join('/'),{method:'PATCH',body:JSON.stringify({sha:commit.sha,force:false})});
+    }
     const verified={};
     for(const file of Object.keys(payload)){
       const remote=await remoteJson(session.repo,file+'?ref='+encodeURIComponent(session.branch),session.token);
@@ -217,6 +227,7 @@ async function publishCatalog(){
     session.sha=verified;rememberSession();
     const changed=JSON.stringify([data,team])!==snapshot;
     markDirty(changed||data.some(p=>p.draft));
+    if(!studioDirty){studioStore('slopers-v1',null);studioStore('slopers-team',null);}
     setPublicationState('GitHub подтвердил · '+new Date().toLocaleTimeString()+(changed?' · есть новые правки':data.some(p=>p.draft)?' · остались черновики':''));
     if(studioDialog().open){const d=studioDialog();d.querySelector('.dirty-state')?.classList.toggle('visible',studioDirty);}
     toast('Каталог подтверждён GitHub. Pages обновится отдельно.','success');
@@ -238,10 +249,10 @@ function bindStudioMedia(){
 document.getElementById('admin')?.addEventListener('click',()=>{try{openStudio()}catch(e){studioDialog().close();toast('Не удалось открыть Studio: '+e.message,'error')}});
 async function restoreStudioSession(){
   let saved;try{saved=JSON.parse(sessionStorage.getItem(sessionKey)||'null')}catch{return}if(!saved)return;
-  try{const r=await fetch('https://api.github.com/user',{headers:{Authorization:'Bearer '+saved.token,Accept:'application/vnd.github+json'},cache:'no-store'});if(!r.ok)throw Error('Сессия недоступна');const user=await r.json(),info=await githubApi(saved.repo,{},saved.token);if(!info.permissions?.push)throw Error('Нет прав записи');const a=await remoteJson(saved.repo,'games.json',saved.token),b=await remoteJson(saved.repo,'team.json',saved.token);gh={repo:saved.repo,token:saved.token,user,remember:true,branch:info.default_branch,sha:studioDirty?(saved.sha||{}):{'games.json':a.sha,'team.json':b.sha}};adminStatus();if(!studioDirty){if(a.json)data=validateCatalog(a.json);if(b.json)team=validateTeam(b.json);renderAll()}if(studioDialog().open)openStudio(studioTab)}catch(e){gh=null;adminStatus();toast('Не удалось восстановить GitHub: '+e.message,'error')}
+  try{const r=await fetch('https://api.github.com/user',{headers:{Authorization:'Bearer '+saved.token,Accept:'application/vnd.github+json'},cache:'no-store'});if(!r.ok)throw Error('Сессия недоступна');const user=await r.json(),info=await githubApi(saved.repo,{},saved.token);if(!info.permissions?.push)throw Error('Нет прав записи');const a=await remoteJson(saved.repo,'games.json',saved.token),b=await remoteJson(saved.repo,'team.json',saved.token);gh={repo:saved.repo,token:saved.token,user,remember:true,branch:info.default_branch,sha:studioDirty?(saved.sha||readCatalogBase(saved.repo)||{}):{'games.json':a.sha,'team.json':b.sha}};rememberSession();adminStatus();if(!studioDirty){if(a.json)data=validateCatalog(a.json);if(b.json)team=validateTeam(b.json);renderAll()}if(studioDialog().open)openStudio(studioTab)}catch(e){gh=null;adminStatus();toast('Не удалось восстановить GitHub: '+e.message,'error')}
 }
 window.addEventListener('load',restoreStudioSession);
-document.addEventListener('click',e=>{const d=e.target;if(d instanceof HTMLDialogElement&&d.open){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)(d.id==='studioDialog'?closeStudio():d.close())}});
+document.addEventListener('click',e=>{const d=e.target;if(d instanceof HTMLDialogElement&&d.open){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)(d.id==='studioDialog'?closeStudio():d.id==='projectDialog'?closeProject():d.close())}});
 document.addEventListener('close',e=>{if(e.target.matches?.('.studio-preview-dialog,.lightbox'))e.target.remove()},true);
 
 document.getElementById('quickNewProject')?.addEventListener('click',quickNewProject);
@@ -262,3 +273,13 @@ async function studioLargeUpload(session,file,status){
  if(gh!==session)throw Error('Сессия изменилась');await githubApi(session.repo+'/releases/'+release.id,{method:'PATCH',body:JSON.stringify({draft:false,prerelease:true,make_latest:'false'})},session.token);return asset.browser_download_url;
  }catch(e){throw Error(e.message+'; черновик релиза '+tag+' оставлен в GitHub для проверки')}
 }
+
+function resolveCatalogConflict(file,remote,local){return new Promise(resolve=>{
+ const d=document.createElement('dialog');d.className='studio-preview-dialog conflict-dialog';
+ d.innerHTML=`<div class="dialog-shell"><h2>Изменения в ${esc(file)}</h2><p>GitHub и локальный каталог различаются или исходная версия неизвестна. Проверьте обе версии. При публикации локальная версия заменит этот файл.</p><div class="conflict-grid"><label>GitHub<textarea readonly></textarea></label><label>Локально<textarea readonly></textarea></label></div><div class="studio-form-actions"><button data-backup class="secondary-button">Скачать обе версии</button><button data-cancel class="secondary-button">Отмена</button><button data-apply class="primary-button">Использовать локальную версию</button></div></div>`;
+ const fields=d.querySelectorAll('textarea');fields[0].value=JSON.stringify(remote,null,2);fields[1].value=JSON.stringify(local,null,2);
+ let accepted=false;d.addEventListener('close',()=>{d.remove();resolve(accepted)},{once:true});
+ d.querySelector('[data-cancel]').onclick=()=>d.close();d.querySelector('[data-apply]').onclick=()=>{accepted=true;d.close()};
+ d.querySelector('[data-backup]').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({file,remote,local},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='slopers-conflict-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+ document.body.append(d);d.showModal();
+})}

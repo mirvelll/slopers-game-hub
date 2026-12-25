@@ -50,7 +50,7 @@ function isNew(p){ const r=getLatest(p); return !!r && seen[p.name]!==r.version;
 function accent(p){ return /^#[0-9a-f]{6}$/i.test(p.accent||'') ? p.accent : ['#7c67b8','#4d8c91','#a06d78','#6683a8','#a17b4d','#6f7d69','#755d91'][Math.abs([...p.name].reduce((n,c)=>n+c.charCodeAt(0),0))%7]; }
 function projectMark(p){return esc(p.name.split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase())}
 function coverUrl(p){ return safe(p.cover||p.banner||''); }
-function download(r){ return safe(r?.url) ? `<a class="download-link" href="${esc(safe(r.url))}" target="_blank" rel="noopener noreferrer"><span>↓</span> Скачать сборку</a>` : `<span class="muted small">Сборка не опубликована</span>`; }
+function download(r){ if(!safe(r?.url)&&Array.isArray(r?.files))r=r.files.find(f=>safe(f.url)); return safe(r?.url) ? `<a class="download-link" href="${esc(safe(r.url))}" target="_blank" rel="noopener noreferrer"><span>↓</span> Скачать сборку</a>` : `<span class="muted small">Сборка не опубликована</span>`; }
 
 function renderAll(){
   renderHero();
@@ -59,7 +59,6 @@ function renderAll(){
   renderTeam();
   renderUpdates();
   renderNavCounts();
-  if(location.hash.startsWith('#game=')) openProjectByName(decodeURIComponent(location.hash.slice(6)));
 }
 
 function renderHero(){
@@ -111,7 +110,7 @@ function projectCard(p,index=0){
 function renderLibrary(){
   let list=data.map((p,i)=>({p,i})).filter(({p})=>
     !p.draft && (!onlyFav||favs.includes(p.name)) &&
-    (filter==='Все проекты'||p.category===filter) &&
+    (filter==='Все проекты'||p.category===filter||(filter==='Архив'&&p.archived)) &&
     `${p.name} ${p.description||''} ${p.platforms||''} ${p.releases?.map(r=>r.author||'').join(' ')}`.toLowerCase().includes(($('librarySearch')?.value||'').toLowerCase())
   );
   const sort=$('librarySort')?.value||'default';
@@ -156,12 +155,12 @@ function showPage(name){
   history.replaceState(null,'',location.pathname+'#'+name);
   if(name==='library') renderLibrary();
   document.querySelector('.sidebar')?.classList.remove('open');
-  if(document.startViewTransition && !matchMedia('(prefers-reduced-motion:reduce)').matches) document.startViewTransition(()=>{});
+
 }
 
 function openProjectByName(name){
   const p=data.find(x=>x.name===name);
-  if(p) openProject(p);
+  if(p&&!p.draft) openProject(p);
 }
 
 function openProject(p){
@@ -196,7 +195,9 @@ function openProject(p){
   d.querySelectorAll('[data-edit-build]').forEach(b=>b.onclick=()=>{closeProject();openStudio('releases');document.getElementById('studioReleaseProject').value=String(data.indexOf(p));studioReleaseForm();document.getElementById('studioReleaseSelect').value=b.dataset.editBuild;studioReleaseForm()});
   d.querySelectorAll('[data-shot]').forEach(b=>b.onclick=()=>openLightbox(b.dataset.shot,shots));
 }
-function closeProject(){ const d=$('projectDialog');d.getAnimations().forEach(a=>a.cancel());if(d.open)d.close(); history.replaceState(null,'',location.pathname+'#library'); }
+function closeProject(){ const d=$('projectDialog');d.getAnimations().forEach(a=>a.cancel());d.classList.remove('closing');d.style.removeProperty('opacity');d.style.removeProperty('transform');if(d.open)d.close(); clearProjectHash(); }
+function clearProjectHash(){if(location.hash.startsWith('#game='))history.replaceState(null,'',location.pathname+'#'+(document.querySelector('.page.active')?.id.replace('page-','')||'library'));}
+$('projectDialog').addEventListener('close',()=>{if(!$('projectDialog').open)clearProjectHash()});
 function openLightbox(src,shots){
   const d=$('projectDialog'); let i=shots.indexOf(src);
   const el=document.createElement('dialog'); el.className='lightbox'; el.innerHTML=`<button class="project-close" data-close>×</button><img src="${esc(src)}" alt=""><div><button id="prevShot">←</button><span>${i+1}/${shots.length}</span><button id="nextShot">→</button></div>`; d.append(el); el.showModal();
@@ -207,12 +208,12 @@ function openSearch(){
   const d=$('searchDialog');
   d.innerHTML=`<div class="dialog-shell"><div class="dialog-head"><div><span class="eyebrow">Быстрый поиск</span><h2>Найти в SLOPERS</h2></div><button data-close>×</button></div><label class="command-search"><span>⌕</span><input id="commandInput" placeholder="Проект, разработчик, версия…" autocomplete="off"></label><div id="commandResults"></div></div>`;
   d.getAnimations().forEach(a=>a.cancel());d.classList.remove('closing');if(!d.open)d.showModal(); const input=$('commandInput');
-  const update=()=>{ const q=input.value.trim().toLowerCase(); const projects=data.filter(p=>`${p.name} ${p.description||''} ${p.platforms||''} ${p.releases?.map(r=>r.version).join(' ')}`.toLowerCase().includes(q)).slice(0,12); $('commandResults').innerHTML=projects.map(p=>`<button class="command-result" data-result="${esc(p.name)}"><span>${projectMark(p)}</span><span><strong>${esc(p.name)}</strong><small>${esc(getLatest(p)?.version||p.category||'Проект')}</small></span><b>↗</b></button>`).join('')||'<div class="empty-state inline"><span>⌕</span><p>Совпадений не найдено.</p></div>'; d.querySelectorAll('[data-result]').forEach(b=>b.onclick=()=>{d.close();openProject(data.find(p=>p.name===b.dataset.result));}); };
+  const update=()=>{ const q=input.value.trim().toLowerCase(); const projects=data.filter(p=>!p.draft&&`${p.name} ${p.description||''} ${p.platforms||''} ${p.releases?.map(r=>r.version).join(' ')}`.toLowerCase().includes(q)).slice(0,12); $('commandResults').innerHTML=projects.map(p=>`<button class="command-result" data-result="${esc(p.name)}"><span>${projectMark(p)}</span><span><strong>${esc(p.name)}</strong><small>${esc(getLatest(p)?.version||p.category||'Проект')}</small></span><b>↗</b></button>`).join('')||'<div class="empty-state inline"><span>⌕</span><p>Совпадений не найдено.</p></div>'; d.querySelectorAll('[data-result]').forEach(b=>b.onclick=()=>{d.close();openProject(data.find(p=>p.name===b.dataset.result));}); };
   input.oninput=update; d.querySelector('[data-close]').onclick=()=>d.close(); update(); input.focus();
 }
 
 document.addEventListener('click',e=>{
-  const page=e.target.closest('[data-page]'); if(page) showPage(page.dataset.page);
+  const page=e.target.closest('[data-page]'); if(page){if(page.dataset.category){filter=page.dataset.category;onlyFav=false;$('favoritesFilter').classList.remove('active');$('categoryFilter').value=filter;}else if(page.dataset.page==='library'){filter='Все проекты';onlyFav=false;$('favoritesFilter').classList.remove('active');$('categoryFilter').value=filter;}showPage(page.dataset.page);if(page.dataset.category){document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b===page));}} 
   const hero=e.target.closest('[data-hero-index]'); if(hero){ const publicData=data.filter(p=>!p.draft&&!p.archived); const featured=publicData.filter(p=>p.featured).slice(0,5); const list=(featured.length?featured:publicData).slice(0,5); $('hero').dataset.project=list[+hero.dataset.heroIndex]?.name||''; renderHero(); }
   const open=e.target.closest('[data-open-project]'); if(open) openProject(data.find(p=>p.name===open.dataset.openProject));
   const fav=e.target.closest('[data-fav]'); if(fav){e.stopPropagation();const name=fav.dataset.fav;favs=favs.includes(name)?favs.filter(x=>x!==name):[...favs,name];localStorage.setItem('slopers-favs',JSON.stringify(favs));renderAll();toast(favs.includes(name)?'Добавлено в избранное':'Удалено из избранного','success');}
@@ -234,20 +235,20 @@ function openDeveloper(t){
 }
 
 document.querySelectorAll('.nav-item').forEach(b=>b.onclick=()=>showPage(b.dataset.page));
-document.querySelectorAll('[data-page]').forEach(b=>{ if(!b.classList.contains('nav-item')) b.onclick=()=>showPage(b.dataset.page); });
+
 $('mobileMenu').onclick=()=>document.querySelector('.sidebar').classList.toggle('open');
 $('quickSearch').onclick=openSearch;$('topSearch').onclick=openSearch;
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openSearch()}if(e.key==='Escape'&&document.querySelector('.sidebar.open'))document.querySelector('.sidebar').classList.remove('open')});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.card-cover')){e.preventDefault();openProject(data.find(p=>p.name===e.target.dataset.openProject))}});
 $('librarySearch').oninput=renderLibrary;$('categoryFilter').onchange=e=>{filter=e.target.value;renderLibrary()};
 $('librarySort').onchange=renderLibrary;$('favoritesFilter').onclick=()=>{onlyFav=!onlyFav;$('favoritesFilter').classList.toggle('active',onlyFav);renderLibrary()};
-document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{libraryView=b.dataset.view;document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x===b));renderLibrary()});
+document.querySelectorAll('button[data-view]').forEach(b=>b.onclick=()=>{libraryView=b.dataset.view;document.querySelectorAll('button[data-view]').forEach(x=>x.classList.toggle('active',x===b));renderLibrary()});
 
 async function init(){
   await loadPublicData();
   const hash=location.hash.slice(1);
   if(hash==='library'||hash==='team'||hash==='updates'||hash==='home') showPage(hash);
-  else if(location.hash.startsWith('#game=')) openProjectByName(decodeURIComponent(location.hash.slice(6)));
+  else if(location.hash.startsWith('#game=')){let name;try{name=decodeURIComponent(location.hash.slice(6))}catch{} showPage('library');if(name)openProjectByName(name);}
   else showPage('home');
 }
 init();

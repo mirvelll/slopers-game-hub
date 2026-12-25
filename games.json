@@ -2,6 +2,23 @@
   {
     "releases": [
       {
+        "version": "0.7.0",
+        "channel": "Beta",
+        "date": "2026-12-25",
+        "author": "mirvelll",
+        "size": "11.57 МБ",
+        "url": "https://raw.githubusercontent.com/mirvelll/slopers-game-hub/main/builds/1798175689917-g8garbd-chaoslink-0.7.0.jar",
+        "notes": "",
+        "secondary": false,
+        "files": [
+          {
+            "name": "chaoslink-0.7.0.jar",
+            "url": "https://raw.githubusercontent.com/mirvelll/slopers-game-hub/main/builds/1798175689917-g8garbd-chaoslink-0.7.0.jar",
+            "size": "11.57 МБ"
+          }
+        ]
+      },
+      {
         "version": "0.6.0",
         "date": "2026-12-25",
         "author": "mirvelll",

@@ -78,5 +78,24 @@
     "featured": false,
     "draft": false,
     "archived": false
+  },
+  {
+    "releases": [],
+    "name": "Platform of Chaos",
+    "accent": "#0fffc3",
+    "category": "Pre-Alpha",
+    "platforms": "Windows",
+    "description": "a",
+    "related": "",
+    "cover": "https://raw.githubusercontent.com/mirvelll/slopers-game-hub/main/assets/studio/1798198330393-1ic67sg-d431d32e-669f-40a0-b943-ad000bad5d8b.webp",
+    "banner": "",
+    "trailer": "",
+    "bugs": "",
+    "shots": "",
+    "requirements": "",
+    "roadmap": "",
+    "featured": true,
+    "draft": false,
+    "archived": false
   }
 ]

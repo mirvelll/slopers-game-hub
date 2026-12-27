@@ -1,0 +1,41 @@
+// Локальные копии файлов из исходного каталога SLOPERS.
+const bundledImages = {
+  "1798164541881-p5fzh0w-Gemini_Generated_Image.jpeg": "./assets/games/p5fzh0w.webp",
+  "1798164548338-w4i36ld-Gemini_Generated_Image__1_.jpeg": "./assets/games/w4i36ld.webp",
+  "1798164807506-e8dcnv3-Gemini_Generated_Image__5_.jpeg": "./assets/games/e8dcnv3.webp",
+  "1798167796320-uffy9jm-photo_2026-12-25_05-03-10.jpg": "./assets/games/uffy9jm.webp",
+  "1798167832784-4qdbj88-Gemini_Generated_Image__4_.jpeg": "./assets/games/4qdbj88.webp",
+  "1798198330393-1ic67sg-d431d32e-669f-40a0-b943-ad000bad5d8b.webp": "./assets/games/1ic67sg.webp",
+  "1798198514125-3a2rkpi-d79b3e69-f3f3-4446-b6d7-ea7ee9c0c3f0.png": "./assets/games/3a2rkpi.webp",
+  "1798198526309-1g2bsmm-958e1117-3b51-4d8e-ac5b-99ef0e60bfde.png": "./assets/games/1g2bsmm.webp",
+  "1798214241866-t8a4p1e-image_2026-12-25_175721840.png": "./assets/games/t8a4p1e.webp",
+  "1798214902505-bkt1b5c-image_2026-12-25_180822453.png": "./assets/games/bkt1b5c.webp",
+  "1798215059416-w859vpw-Name_Frame.png": "./assets/games/w859vpw.webp",
+  "1798215062862-gl1h998-Wallpaper.png": "./assets/games/gl1h998.webp",
+  "1798215227016-d8pbyhe-image_2026-12-25_181346959.png": "./assets/games/d8pbyhe.webp",
+  "1798216104543-d91442p-Screenshot_2026-12-25_182555.png": "./assets/games/d91442p.webp",
+  "1798216115089-lsx0umr-Screenshot_2026-12-25_182617.png": "./assets/games/lsx0umr.webp",
+  "1798216117500-cqnbkx1-Screenshot_2026-12-25_182646.png": "./assets/games/cqnbkx1.webp",
+  "1798216120061-dvhd6le-Screenshot_2026-12-25_182655.png": "./assets/games/dvhd6le.webp",
+  "1798216158694-pvsw3cd-Screenshot_2026-12-25_182851.png": "./assets/games/pvsw3cd.webp",
+  "1798216161057-yej0x6q-Screenshot_2026-12-25_182857.png": "./assets/games/yej0x6q.webp",
+  "1798216163489-zjpwpx4-Screenshot_2026-12-25_182903.png": "./assets/games/zjpwpx4.webp",
+  "1798216166114-fi6428b-Screenshot_2026-12-25_182911.png": "./assets/games/fi6428b.webp",
+  "1798344683150-crx8dfs-Icon-draft.png": "./assets/games/crx8dfs.webp",
+  "1798344795823-y4fac8g-Preview-draft.png": "./assets/games/y4fac8g.webp",
+  "1798344819712-kuxfcr0-10-Exit.jpg": "./assets/games/kuxfcr0.webp",
+  "1798344821461-sq5i56k-13-Bite.jpg": "./assets/games/sq5i56k.webp",
+  "1798344823356-qvgwtpz-16-Front.jpg": "./assets/games/qvgwtpz.webp",
+  "1798344825247-etm7448-17-Again.jpg": "./assets/games/etm7448.webp",
+  "1798344827036-fmr3laf-01-Dispatch.jpg": "./assets/games/fmr3laf.webp",
+  "1798344829001-li0vl6x-02-Throw.jpg": "./assets/games/li0vl6x.webp",
+  "1798344831218-5t95z9n-03-Carry.jpg": "./assets/games/5t95z9n.webp",
+  "1798344833180-xuz6fu4-04-Truck.jpg": "./assets/games/xuz6fu4.webp",
+  "1798344835184-8x8wv2x-05-Freeze.jpg": "./assets/games/8x8wv2x.webp",
+  "1798344836878-oayf9mc-06-Bridge.jpg": "./assets/games/oayf9mc.webp"
+};
+const bundledDownloads = {
+  "1798164567163-xd3rlbi-absolutechaos-0.6.0.jar": "./builds/1798164567163-xd3rlbi-absolutechaos-0.6.0.jar",
+  "1798167840030-eq15njx-chaoslink-0.7.0.jar": "./builds/1798167840030-eq15njx-chaoslink-0.7.0.jar",
+  "1798344712576-0b6oa9e-MIRVEL-DoNotDeliver-0.1-CP04.zip": "./builds/1798344712576-0b6oa9e-MIRVEL-DoNotDeliver-0.1-CP04.zip"
+};

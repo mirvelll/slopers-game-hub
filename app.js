@@ -37,6 +37,11 @@ async function loadPublicData() {
   renderAll();
 }
 
+function plain(s,max=180){
+  const t=String(s||'').split('\n').filter(l=>!/^\s*(#{1,6}\s|---)/.test(l)).join(' ')
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/(\*\*|__|`)/g,'').replace(/(^|\s)[-*>]\s+/g,'$1').replace(/\s+/g,' ').trim();
+  return t.length>max?t.slice(0,max).replace(/\s+\S*$/,'')+'…':t;
+}
 function getLatest(p){ return p.releases?.find(r=>!r.secondary) || null; }
 function isNew(p){ const r=getLatest(p); return !!r && seen[p.name]!==r.version; }
 function accent(p){ return /^#[0-9a-f]{6}$/i.test(p.accent||'') ? p.accent : ['#7c67b8','#4d8c91','#a06d78','#6683a8','#a17b4d','#6f7d69','#755d91'][Math.abs([...p.name].reduce((n,c)=>n+c.charCodeAt(0),0))%7]; }
@@ -68,7 +73,7 @@ function renderHero(){
     <div class="hero-content">
       <span class="status-pill" data-status="${projectStatus(p)}">${esc(p.category||'Проект')}</span>
       <h1>${esc(p.name)}</h1>
-      <p>${esc(p.description||'Проект независимой студии SLOPERS.')}</p>
+      <p>${esc(plain(p.description)||'Проект независимой студии SLOPERS.')}</p>
       <div class="hero-meta"><span>${r?esc(r.version):'Сборок пока нет'}</span>${r?.date?`<span>${esc(r.date)}</span>`:''}</div>
       <div class="hero-actions"><button class="primary-button" data-open-project="${esc(p.name)}">Подробнее <span>→</span></button>${r?download(r):''}</div>
     </div>
@@ -94,7 +99,7 @@ function projectCard(p,index=0){
     <div class="card-body">
       <div class="card-status" data-status="${projectStatus(p)}"><span></span>${esc(p.category||'Проект')}</div>
       <h3>${esc(p.name)}</h3>
-      <p>${esc(r?.notes||p.description||'Описание появится вместе с публикацией.')}</p>
+      <p>${esc(plain(r?.notes||p.description,120)||'Описание появится вместе с публикацией.')}</p>
       <div class="card-footer"><span>${r?esc(r.version):'Без релизов'}</span><span>${r?.date?esc(r.date):'Дата не указана'}</span></div>
     </div>
   </article>`;
@@ -118,7 +123,7 @@ function renderTeam(){
     const works=data.filter(p=>p.releases?.some(r=>r.author===t.name));
     const publications=works.reduce((n,p)=>n+p.releases.filter(r=>r.author===t.name).length,0);
     return `<article class="developer-card" style="--developer-accent:${/^#[0-9a-f]{6}$/i.test(t.accent||'')?t.accent:'#8a78be'}" data-team-index="${i}" tabindex="0">
-      ${safe(t.banner)?`<img class="developer-banner" src="${esc(safe(t.banner))}" alt="">`:`<div class="developer-banner fallback"></div>`}
+      ${safe(t.banner)?`<img loading="lazy" decoding="async" class="developer-banner" src="${esc(safe(t.banner))}" alt="">`:`<div class="developer-banner fallback"></div>`}
       <div class="developer-main"><div class="developer-avatar">${safe(t.avatar)?`<img src="${esc(safe(t.avatar))}" alt="">`:`<span>${esc(t.name.slice(0,2).toUpperCase())}</span>`}</div><div><h3>${esc(t.name)}</h3><span>${esc(t.role||'Разработчик')}</span></div></div>
       <p>${esc(t.bio||'Участник студии SLOPERS.')}</p>
       <div class="developer-stats"><div><strong>${works.length}</strong><span>Проектов</span></div><div><strong>${publications}</strong><span>Публикаций</span></div></div>
@@ -166,12 +171,12 @@ function openProject(p){
     <header class="project-hero" style="--project-accent:${accent(p)}">
       ${safe(p.banner||p.cover)?`<img src="${esc(safe(p.banner||p.cover))}" alt="">`:`<div class="project-art">${projectMark(p)}</div>`}
       <div class="project-hero-scrim"></div><button class="project-close" data-close aria-label="Закрыть">×</button>
-      <div class="project-hero-content"><span class="status-pill" data-status="${projectStatus(p)}">${esc(p.category||'Проект')}</span><h1>${esc(p.name)}</h1><p>${esc((p.description||'Описание проекта не указано.').split('\n')[0].slice(0,180))}</p><div class="project-hero-actions">${r?download(r):''}<button class="secondary-button" id="copyProjectLink">⧉ Ссылка</button></div></div>
+      <div class="project-hero-content"><span class="status-pill" data-status="${projectStatus(p)}">${esc(p.category||'Проект')}</span><h1>${esc(p.name)}</h1><p>${esc(plain(p.description)||'Описание проекта не указано.')}</p><div class="project-hero-actions">${r?download(r):''}<button class="secondary-button" id="copyProjectLink">⧉ Ссылка</button></div></div>
     </header>
     <div class="project-layout">
       <div class="project-main">
         <section><span class="eyebrow">О проекте</span><h2>${esc(p.name)}</h2><div class="project-description">${projectDescription(p.description)}</div></section>
-        ${shots.length?`<section><div class="section-heading compact"><div><span class="eyebrow">Media</span><h2>Галерея</h2></div></div><div class="gallery-grid">${shots.slice(0,12).map(u=>`<button class="gallery-shot" data-shot="${esc(u)}"><img src="${esc(u)}" alt="Скриншот ${esc(p.name)}" loading="lazy"></button>`).join('')}</div></section>`:''}
+        ${shots.length?`<section><div class="section-heading compact"><div><span class="eyebrow">Media</span><h2>Галерея</h2></div></div><div class="gallery-grid">${shots.slice(0,12).map(u=>`<button class="gallery-shot" data-shot="${esc(u)}"><img loading="lazy" decoding="async" src="${esc(u)}" alt="Скриншот ${esc(p.name)}" loading="lazy"></button>`).join('')}</div></section>`:''}
         ${p.requirements||p.platforms||p.roadmap?`<section class="project-details">${p.platforms?`<article><span class="eyebrow">Платформы</span><h3>${esc(p.platforms)}</h3></article>`:''}${p.requirements?`<article><span class="eyebrow">Системные требования</span><p>${esc(p.requirements)}</p></article>`:''}${p.roadmap?`<article><span class="eyebrow">Разработка</span><p>${esc(p.roadmap)}</p></article>`:''}</section>`:''}
         ${p.releases?.length?`<section><span class="eyebrow">История</span><h2>Версии</h2>${typeof gh!=='undefined'&&gh?`<button class="secondary-button" data-quick-build>+ Выпустить обновление</button>`:''}<div class="version-timeline">${p.releases.map(x=>`<article><time>${esc(x.date||'Дата не указана')}</time><div><h3>${esc(x.version||'Без номера')} ${x.channel?' · '+esc(x.channel):''}</h3><small>${esc(x.author||'')}</small><p>${esc(x.notes||'Описание изменений не указано.')}</p><div class="version-actions">${Array.isArray(x.files)&&x.files.length?x.files.map(f=>`<div class="version-file"><span>${esc(f.name||'Файл')} · ${esc(f.kind||'')} ${esc(f.size||'')}</span>${download(f)}</div>`).join(''):download(x)}${typeof gh!=='undefined'&&gh?`<button class="secondary-button" data-edit-build="${p.releases.indexOf(x)}">Редактировать сборку</button>`:''}</div></div></article>`).join('')}</div></section>`:''}
       </div>
@@ -184,14 +189,14 @@ function openProject(p){
     ${similar.length?`<section class="similar-section"><div class="section-heading compact"><div><span class="eyebrow">Ещё проекты</span><h2>Похожие проекты</h2></div></div><div class="project-grid">${similar.map(x=>projectCard(x)).join('')}</div></section>`:''}
   </div>`;
   d.getAnimations().forEach(a=>a.cancel());d.classList.remove('closing');if(!d.open)d.showModal();
-  history.replaceState(null,'',location.pathname+`#game=${encodeURIComponent(p.name)}`);
+  history[history.state?.project?'replaceState':'pushState']({project:true},'',location.pathname+`#game=${encodeURIComponent(p.name)}`);
   d.oncancel=e=>{e.preventDefault();closeProject()};d.querySelector('[data-close]').onclick=()=>closeProject();d.querySelector('#editCurrentProject')?.addEventListener('click',()=>{closeProject();openStudio('projects');document.getElementById('studioProjectSelect').value=String(data.indexOf(p));studioProjectForm()});
   d.querySelector('#copyProjectLink')?.addEventListener('click',()=>navigator.clipboard?.writeText(location.origin+location.pathname+`#game=${encodeURIComponent(p.name)}`).then(()=>toast('Ссылка скопирована','success')).catch(()=>toast('Не удалось скопировать','error')));
   d.querySelector('[data-quick-build]')?.addEventListener('click',()=>quickBuild(data.indexOf(p)));
   d.querySelectorAll('[data-edit-build]').forEach(b=>b.onclick=()=>{closeProject();openStudio('releases');document.getElementById('studioReleaseProject').value=String(data.indexOf(p));document.getElementById('studioReleaseForm').replaceChildren();studioReleaseForm();document.getElementById('studioReleaseSelect').value=b.dataset.editBuild;studioReleaseForm()});
   d.querySelectorAll('[data-shot]').forEach(b=>b.onclick=()=>openLightbox(b.dataset.shot,shots));
 }
-function closeProject(){ const d=$('projectDialog');d.getAnimations().forEach(a=>a.cancel());d.classList.remove('closing');d.style.removeProperty('opacity');d.style.removeProperty('transform');if(d.open)d.close(); clearProjectHash(); }
+function closeProject(){ const d=$('projectDialog');d.getAnimations().forEach(a=>a.cancel());d.classList.remove('closing');d.style.removeProperty('opacity');d.style.removeProperty('transform');if(d.open)d.close(); if(history.state?.project){history.replaceState(null,'',location.href);history.back();}else clearProjectHash(); }
 function clearProjectHash(){if(location.hash.startsWith('#game='))history.replaceState(null,'',location.pathname+'#'+(document.querySelector('.page.active')?.id.replace('page-','')||'library'));}
 $('projectDialog').addEventListener('close',()=>{if(!$('projectDialog').open)clearProjectHash()});
 function openLightbox(src,shots){
@@ -250,3 +255,9 @@ async function init(){
 const publicReady=init();
 
 function projectDescription(value){return String(value||'Описание проекта не указано.').split('\n').map(line=>{const t=esc(line).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');if(/^#{1,3} /.test(line))return '<h3>'+t.replace(/^#{1,3} /,'')+'</h3>';if(/^[-*] /.test(line))return '<p class="description-bullet">• '+t.slice(2)+'</p>';return line.trim()?'<p>'+t+'</p>':'<div class="description-space"></div>'}).join('')}
+
+// Меню на телефоне закрывается нажатием мимо него
+document.addEventListener('click',e=>{const s=document.querySelector('.sidebar.open');if(s&&!s.contains(e.target)&&!e.target.closest('#mobileMenu')){s.classList.remove('open');e.preventDefault();e.stopPropagation()}},true);
+
+// Кнопка «Назад» закрывает проект, а не уводит с сайта
+window.addEventListener('popstate',()=>{if($('projectDialog').open)closeProject();if(location.hash.startsWith('#game='))clearProjectHash()});

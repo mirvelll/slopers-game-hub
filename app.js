@@ -176,7 +176,8 @@ function openProject(p){
     <div class="project-layout">
       <div class="project-main">
         <section><span class="eyebrow">О проекте</span><h2>${esc(p.name)}</h2><div class="project-description">${projectDescription(p.description)}</div></section>
-        ${shots.length?`<section><div class="section-heading compact"><div><span class="eyebrow">Media</span><h2>Галерея</h2></div></div><div class="gallery-grid">${shots.slice(0,12).map(u=>`<button class="gallery-shot" data-shot="${esc(u)}"><img loading="lazy" decoding="async" src="${esc(u)}" alt="Скриншот ${esc(p.name)}" loading="lazy"></button>`).join('')}</div></section>`:''}
+        ${videoEmbed(p.trailer)?`<section><h2>Трейлер</h2>${videoEmbed(p.trailer)}</section>`:''}
+        ${shots.length?`<section><div class="section-heading compact"><div><span class="eyebrow">Media</span><h2>Галерея</h2></div></div><div class="gallery-grid">${shots.slice(0,60).map(u=>`<button class="gallery-shot" data-shot="${esc(u)}"><img loading="lazy" decoding="async" src="${esc(u)}" alt="Скриншот ${esc(p.name)}" loading="lazy"></button>`).join('')}</div></section>`:''}
         ${p.requirements||p.platforms||p.roadmap?`<section class="project-details">${p.platforms?`<article><span class="eyebrow">Платформы</span><h3>${esc(p.platforms)}</h3></article>`:''}${p.requirements?`<article><span class="eyebrow">Системные требования</span><p>${esc(p.requirements)}</p></article>`:''}${p.roadmap?`<article><span class="eyebrow">Разработка</span><p>${esc(p.roadmap)}</p></article>`:''}</section>`:''}
         ${p.releases?.length?`<section><span class="eyebrow">История</span><h2>Версии</h2>${typeof gh!=='undefined'&&gh?`<button class="secondary-button" data-quick-build>+ Выпустить обновление</button>`:''}<div class="version-timeline">${p.releases.map(x=>`<article><time>${esc(x.date||'Дата не указана')}</time><div><h3>${esc(x.version||'Без номера')} ${x.channel?' · '+esc(x.channel):''}</h3><small>${esc(x.author||'')}</small><p>${esc(x.notes||'Описание изменений не указано.')}</p><div class="version-actions">${Array.isArray(x.files)&&x.files.length?x.files.map(f=>`<div class="version-file"><span>${esc(f.name||'Файл')} · ${esc(f.kind||'')} ${esc(f.size||'')}</span>${download(f)}</div>`).join(''):download(x)}${typeof gh!=='undefined'&&gh?`<button class="secondary-button" data-edit-build="${p.releases.indexOf(x)}">Редактировать сборку</button>`:''}</div></div></article>`).join('')}</div></section>`:''}
       </div>
@@ -194,9 +195,10 @@ function openProject(p){
   d.querySelector('#copyProjectLink')?.addEventListener('click',()=>navigator.clipboard?.writeText(location.origin+location.pathname+`#game=${encodeURIComponent(p.name)}`).then(()=>toast('Ссылка скопирована','success')).catch(()=>toast('Не удалось скопировать','error')));
   d.querySelector('[data-quick-build]')?.addEventListener('click',()=>quickBuild(data.indexOf(p)));
   d.querySelectorAll('[data-edit-build]').forEach(b=>b.onclick=()=>{closeProject();openStudio('releases');document.getElementById('studioReleaseProject').value=String(data.indexOf(p));document.getElementById('studioReleaseForm').replaceChildren();studioReleaseForm();document.getElementById('studioReleaseSelect').value=b.dataset.editBuild;studioReleaseForm()});
+  galleryFolders(d,p);
   d.querySelectorAll('[data-shot]').forEach(b=>b.onclick=()=>openLightbox(b.dataset.shot,shots));
 }
-function closeProject(){ const d=$('projectDialog');d.getAnimations().forEach(a=>a.cancel());d.classList.remove('closing');d.style.removeProperty('opacity');d.style.removeProperty('transform');if(d.open)d.close(); if(history.state?.project){history.replaceState(null,'',location.href);history.back();}else clearProjectHash(); }
+function closeProject(){ const d=$('projectDialog');d.getAnimations().forEach(a=>a.cancel());d.classList.remove('closing');d.style.removeProperty('opacity');d.style.removeProperty('transform');d.querySelectorAll('.trailer').forEach(e=>e.remove());if(d.open)d.close(); if(history.state?.project){history.replaceState(null,'',location.href);history.back();}else clearProjectHash(); }
 function clearProjectHash(){if(location.hash.startsWith('#game='))history.replaceState(null,'',location.pathname+'#'+(document.querySelector('.page.active')?.id.replace('page-','')||'library'));}
 $('projectDialog').addEventListener('close',()=>{if(!$('projectDialog').open)clearProjectHash()});
 function openLightbox(src,shots){
@@ -261,3 +263,32 @@ document.addEventListener('click',e=>{const s=document.querySelector('.sidebar.o
 
 // Кнопка «Назад» закрывает проект, а не уводит с сайта
 window.addEventListener('popstate',()=>{if($('projectDialog').open)closeProject();if(location.hash.startsWith('#game='))clearProjectHash()});
+
+// Трейлер: YouTube, Rutube или прямая ссылка на MP4/WebM
+function videoEmbed(value){
+  const link=safe(value);if(!link)return '';
+  const u=new URL(link),host=u.hostname.replace(/^(www|m)\./,'');
+  if(/\.(mp4|webm)$/i.test(u.pathname))return `<video class="trailer" controls preload="metadata" playsinline><source src="${esc(link)}" type="video/${/webm$/i.test(u.pathname)?'webm':'mp4'}"></video>`;
+  let src='',m;
+  if(host==='youtu.be'||host==='youtube.com'){
+    const id=host==='youtu.be'?u.pathname.slice(1):u.searchParams.get('v')||(u.pathname.match(/^\/(?:shorts|embed|live)\/([^/]+)/)||[])[1];
+    if(/^[\w-]{11}$/.test(id||''))src='https://www.youtube-nocookie.com/embed/'+id;
+  }else if(host==='rutube.ru'&&(m=u.pathname.match(/^\/video\/([a-f0-9]{32})/i)))src='https://rutube.ru/play/embed/'+m[1];
+  return src?`<iframe class="trailer" src="${src}" title="Трейлер" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`:'';
+}
+
+// Папки галереи: строка «# Название» начинает папку, ниже идут ссылки
+function galleryFolders(d,p){
+  let folder='Скриншоты';const map=new Map();
+  for(const line of String(p.shots||'').split('\n')){const t=line.trim();if(t.startsWith('#'))folder=t.slice(1).trim()||'Скриншоты';else if(safe(t))map.set(safe(t),folder);}
+  const grid=d.querySelector('.gallery-grid'),names=[...new Set(map.values())];
+  if(!grid||names.length<2)return;
+  const bar=document.createElement('div');bar.className='folders';
+  const shots=[...grid.querySelectorAll('[data-shot]')];
+  for(const name of ['Всё',...names]){
+    const b=document.createElement('button');b.type='button';b.textContent=name;b.setAttribute('aria-pressed',name==='Всё');
+    b.onclick=()=>{for(const x of bar.children)x.setAttribute('aria-pressed',x===b);for(const s of shots)s.hidden=name!=='Всё'&&map.get(s.dataset.shot)!==name;};
+    bar.append(b);
+  }
+  grid.before(bar);
+}

@@ -82,3 +82,35 @@
 #saveBar[hidden]{display:none}
 .studio-form.unsaved .studio-form-actions::before{content:'● Не сохранено: нажмите кнопку';flex-basis:100%;color:#e8b04b;font-size:13px}
 .studio-form.unsaved .studio-form-actions{flex-wrap:wrap}
+
+/* Предпросмотр проекта */
+.preview-toggle{margin:0 0 10px auto;display:block}
+.preview-wrap{display:grid;grid-template-columns:minmax(0,1fr) 0px;column-gap:0;align-items:start;transition:grid-template-columns .45s ease,column-gap .45s ease}
+.preview-wrap.open{grid-template-columns:minmax(0,1fr) 300px;column-gap:18px}
+.live-preview{position:sticky;top:0;overflow:hidden;opacity:0;transform:translateX(24px);transition:opacity .35s,transform .45s}
+.preview-wrap.open .live-preview{opacity:1;transform:none}
+.live-preview>div{width:300px;max-height:70dvh;overflow:auto}
+.live-preview h3{font-size:13px;color:var(--muted);margin:0 0 8px}
+.live-preview .preview-card{margin-bottom:18px}
+.live-preview .project-card{opacity:1!important;transform:none!important}
+.chips{display:flex;flex-wrap:wrap;gap:6px;grid-column:1/-1}
+.chips button{border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--text);padding:6px 11px;font-size:12px;cursor:pointer}
+.chips button:hover{border-color:var(--accent)}
+@media(max-width:1099px){.preview-wrap,.preview-wrap.open{grid-template-columns:minmax(0,1fr);column-gap:0}.live-preview{order:-1;position:static;max-height:0;transition:max-height .45s,opacity .35s}.preview-wrap.open .live-preview{max-height:560px;margin-bottom:14px}.live-preview>div{width:auto;max-width:340px;margin:auto;max-height:560px}}
+
+.trailer{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000;margin-bottom:14px}
+
+/* Шаги создания проекта */
+.studio-form.is-new{max-width:760px;margin-inline:auto}
+.preview-wrap>.studio-form.is-new{width:100%}
+.form-step{grid-column:1/-1;margin:14px 0 0;padding-top:16px;border-top:1px solid var(--line);font-size:17px}
+.form-step:first-child{margin-top:0;padding-top:0;border:0}
+.studio-form.is-new :is(input:not([type=checkbox],[type=color]),select,textarea){border-radius:10px;min-height:44px}
+.studio-form.is-new .studio-file-drop{min-height:100px;border-width:2px;border-radius:14px}
+
+.studio-form.is-new>.secondary-button{margin-bottom:14px}
+
+.folders{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.folders button{padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--text);cursor:pointer}
+.folders button[aria-pressed=true]{border-color:var(--accent);background:var(--panel-3)}
+.gallery-shot[hidden]{display:none}

@@ -15,7 +15,7 @@ function adminStatus(){setTimeout(saveBar);const b=document.getElementById('admi
 const studioDialog=()=>document.getElementById('studioDialog');
 const nativeStudioClose=HTMLDialogElement.prototype.close;
 function resetStudioDialog(d){d.getAnimations().forEach(a=>a.cancel());d.classList.remove('closing');d.style.removeProperty('opacity');d.style.removeProperty('transform')}
-function closeStudio(){const d=studioDialog();resetStudioDialog(d);if(d.open)nativeStudioClose.call(d)}
+function closeStudio(){const d=studioDialog();d.querySelectorAll('.trailer').forEach(e=>e.remove());resetStudioDialog(d);if(d.open)nativeStudioClose.call(d)}
 function quickNewProject(){if(!gh)return;openStudio('projects');studioDialog().querySelector('#studioNewProject').click()}
 
 const studioStore=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch{}};
@@ -101,7 +101,7 @@ function studioProjectForm(){
     <label class="wide">Связанные проекты (точные названия, по одному на строку)<textarea name="related" rows="2">${escField(p.related)}</textarea></label><div class="wide studio-file-grid">${studioImageField('cover','Обложка',p.cover)}${studioImageField('banner','Баннер',p.banner)}</div>
     <div class="wide">${studioFilePicker('projectBuild','Файлы проекта',false,true)}<label>Версия прикреплённых сборок<input id="projectBuildVersion" placeholder="1.0.0" value="1.0.0"></label><small>Все выбранные файлы войдут в одну версию. Можно также добавить ссылку в разделе «Сборки».</small></div>
     ${i<0?'<details class="wide"><summary>Дополнительные настройки проекта</summary><div class="form-grid">':''}    <label>Трейлер<input name="trailer" type="url" value="${escField(p.trailer)}" placeholder="https://…"></label><label>Баг-репорты<input name="bugs" type="url" value="${escField(p.bugs)}" placeholder="https://…"></label>
-    <div class="wide">${studioFilePicker('projectShots','Загрузить скриншоты',true,true)}</div><label class="wide">Скриншоты<textarea name="shots" rows="3" placeholder="Одна HTTPS-ссылка на строку">${escField(p.shots)}</textarea></label>
+    <div class="wide">${studioFilePicker('projectShots','Загрузить скриншоты и GIF',true,true)}</div><label class="wide">Скриншоты<textarea name="shots" rows="3" placeholder="Одна HTTPS-ссылка на строку">${escField(p.shots)}</textarea></label>
     <label class="wide">Системные требования<textarea name="requirements" rows="3">${escField(p.requirements)}</textarea></label>
     <label class="wide">Roadmap<textarea name="roadmap" rows="3">${escField(p.roadmap)}</textarea></label>${i<0?'</div></details>':''}
   </div><div class="studio-form-checks"><label><input type="checkbox" name="featured" ${p.featured?'checked':''}>Рекомендуемый проект</label><label><input type="checkbox" name="draft" ${p.draft?'checked':''}>Черновик</label><label><input type="checkbox" name="archived" ${p.archived?'checked':''}>Архив</label></div>
@@ -114,11 +114,15 @@ function studioProjectForm(){
     box.prepend(...[form.elements.accent.closest('label'),form.elements.related.closest('label'),banner].filter(Boolean));
     form.querySelector('details summary').textContent='Ещё: баннер, скриншоты, ссылки, цвет';
     const hint=document.createElement('p');hint.className='form-hint';hint.textContent='Для начала хватит названия. Остальное можно добавить позже.';form.prepend(hint);
+    const demo=document.createElement('button');demo.type='button';demo.className='secondary-button';demo.textContent='Заполнить примером для проверки';hint.after(demo);
+    demo.onclick=()=>{const e=form.elements;let name='Тестовый проект',n=2;while(data.some(x=>x.name===name))name='Тестовый проект '+n++;e.name.value=name;e.platforms.value='Windows';e.description.value='Это пример для проверки формы. Его можно удалить.';e.draft.checked=true;e.name.dispatchEvent(new Event('input',{bubbles:true}));toast('Пример заполнен как черновик. Нажмите «Сохранить только у меня».')};
     setTimeout(()=>form.elements.name.focus(),50);
   }
   const attachments=[];
-  for(const field of ['cover','banner'])bindStudioPicker(form,field,true,false,items=>{form.elements[field].value=items[0].url;form.querySelector('[data-preview="'+field+'"]').src=items[0].url;form.querySelector('[data-preview="'+field+'"]').hidden=false});
-  bindStudioPicker(form,'projectShots',true,true,items=>{form.elements.shots.value=[form.elements.shots.value,...items.map(x=>x.url)].filter(Boolean).join('\n')});
+  for(const field of ['cover','banner'])bindStudioPicker(form,field,true,false,items=>{form.elements[field].value=items[0].url;form.querySelector('[data-preview="'+field+'"]').src=items[0].url;form.querySelector('[data-preview="'+field+'"]').hidden=false;form.dispatchEvent(new Event('input',{bubbles:true}))});
+  bindStudioPicker(form,'projectShots',true,true,items=>{addToFolder(form,items.map(x=>x.url));form.dispatchEvent(new Event('input',{bubbles:true}))});
+  livePreview(form,p);
+  folderControls(form);
   bindStudioPicker(form,'projectBuild',false,true,items=>{attachments.push(...items);renderAttachments()});
   function renderAttachments(){const list=form.querySelector('#projectBuildAttachments');list.replaceChildren();attachments.forEach((item,j)=>{const row=document.createElement('div');row.className='studio-file-row';const name=document.createElement('span');name.textContent=item.name+' · '+item.size;const remove=document.createElement('button');remove.type='button';remove.className='secondary-button';remove.textContent='Убрать';remove.onclick=()=>{attachments.splice(j,1);renderAttachments()};const kind=document.createElement('select');kind.setAttribute('aria-label','Тип файла');for(const k of ['Основной','Клиент','Сервер','Исходники','Дополнительный']){const o=new Option(k,k);kind.add(o)}kind.value=item.kind||'Основной';kind.onchange=()=>item.kind=kind.value;row.append(name,kind,remove);list.append(row)})}
   form.onsubmit=e=>{form.classList.remove('unsaved');
@@ -251,8 +255,10 @@ async function publishCatalog(projectName=null,destination=null){
     }
     const verified={};
     for(const file of Object.keys(payload)){
-      const remote=await remoteJson(session.repo,file+'?ref='+encodeURIComponent(session.branch),session.token);
-      if(!catalogEqual(remote.json,payload[file]))throw Error('GitHub не подтвердил содержимое '+file);
+      let remote;
+      // GitHub не всегда сразу отдаёт новый файл: перепроверяем несколько раз
+      for(let n=0;n<5;n++){remote=await remoteJson(session.repo,file+'?ref='+encodeURIComponent(session.branch),session.token);if(catalogEqual(remote.json,payload[file]))break;if(n<4)await new Promise(r=>setTimeout(r,1500*(n+1)));}
+      if(!catalogEqual(remote.json,payload[file]))throw Error('Изменения отправлены, но GitHub ещё не показывает '+file+'. Подождите минуту и нажмите «Опубликовать» ещё раз');
       verified[file]=remote.sha;
     }
     if(gh!==session)throw Error('Сессия изменилась после публикации');
@@ -293,7 +299,7 @@ document.getElementById('quickNewProject')?.addEventListener('click',quickNewPro
 function studioFilePicker(id,title,image,multiple){return `<div class="studio-file-picker" data-picker="${id}"><strong>${title}</strong><div class="studio-file-drop" tabindex="0" role="button" aria-label="${title}: выбрать файлы"><span class="studio-file-symbol">${image?'▧':'⇧'}</span><strong>Выберите или перетащите ${multiple?'файлы':'файл'}</strong><small>${image?'PNG, JPG, WebP, GIF · до 5 МБ':'ZIP, JAR, EXE, RAR, 7Z, MSI, APK, CRX, XPI · до 2 ГиБ (через Releases)'}</small></div><input type="file" hidden accept="${image?'image/png,image/jpeg,image/webp,image/gif':'.zip,.jar,.exe,.rar,.7z,.msi,.apk,.crx,.xpi'}" ${multiple?'multiple':''}><small class="studio-public-note">Выбор файла запускает загрузку. Файл может стать публичным до публикации каталога.</small><div class="studio-file-status" aria-live="polite"></div><div id="${id}Attachments"></div></div>`}
 function studioImageField(id,title,value){return `<div>${studioFilePicker(id,title,true,false)}<img class="studio-image-preview" data-preview="${id}" ${value?'src="'+esc(safe(value))+'"':'hidden'} alt=""><label>Или ссылка<input name="${id}" type="url" value="${escField(value)}" placeholder="https://…"></label></div>`}
 function bindStudioPicker(form,id,image,multiple,onDone){const root=form.querySelector('[data-picker="'+id+'"]');if(!root)return;const input=root.querySelector('input'),zone=root.querySelector('.studio-file-drop'),status=root.querySelector('.studio-file-status');let busy=false;
- const run=async files=>{if(busy||form.dataset.uploading||!files.length)return;if(!gh)return toast('Сначала подключите GitHub','error');const selected=Array.from(files);if(!multiple&&selected.length!==1)return toast('Выберите один файл','error');if(selected.length>10)return toast('Не более 10 файлов за раз','error');const valid=f=>f.size>0&&f.size<=(image?5:2048)*1048576-1&&(image?/^image\/(png|jpeg|webp|gif)$/.test(f.type):/\.(zip|jar|exe|rar|7z|msi|apk|crx|xpi)$/i.test(f.name));if(!selected.every(valid))return toast('Неподдерживаемый тип или размер файла','error');const session=gh;busy=true;form.dataset.uploading='1';zone.setAttribute('aria-disabled','true');let count=0;try{for(const file of selected){if(gh!==session||!form.isConnected)throw Error('Сессия или форма изменилась');status.textContent='Загрузка '+(count+1)+' из '+selected.length+' · '+file.name;if(!image&&file.size>20*1048576){const url=await studioLargeUpload(session,file,status);if(gh!==session||!form.isConnected)throw Error('Файл загружен, но форма закрыта');onDone([{name:file.name,url,size:(file.size/1048576).toFixed(2)+' МБ'}]);count++;continue}const bytes=new Uint8Array(await file.arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768));if(gh!==session||!form.isConnected)throw Error('Сессия или форма изменилась');const path=(image?'assets/studio/':'builds/')+Date.now()+'-'+Math.random().toString(36).slice(2,9)+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');const result=await githubApi(session.repo+'/contents/'+path,{method:'PUT',body:JSON.stringify({message:'Studio: upload '+(image?'image':'build'),content:btoa(binary),branch:session.branch})},session.token);if(gh!==session||!form.isConnected)throw Error('Файл загружен, но форма закрыта');onDone([{name:file.name,url:result.content.download_url,size:(file.size/1048576).toFixed(2)+' МБ'}]);count++}status.textContent='Загружено: '+count+' из '+selected.length;toast('Файлы загружены. Сохраните проект.','success')}catch(e){status.textContent='Загружено: '+count+'; '+e.message;toast(e.message,'error')}finally{busy=false;delete form.dataset.uploading;zone.removeAttribute('aria-disabled');input.value=''}};
+ const run=async files=>{if(busy||form.dataset.uploading||!files.length)return;if(!gh)return toast('Сначала подключите GitHub','error');const selected=Array.from(files);if(!multiple&&selected.length!==1)return toast('Выберите один файл','error');if(selected.length>10)return toast('Не более 10 файлов за раз','error');const video=id==='projectVideo';const valid=f=>f.size>0&&f.size<=(image?5:video?20:2048)*1048576-1&&(video?/\.mp4$/i.test(f.name):image?/^image\/(png|jpeg|webp|gif)$/.test(f.type):/\.(zip|jar|exe|rar|7z|msi|apk|crx|xpi)$/i.test(f.name));if(!selected.every(valid))return toast('Неподдерживаемый тип или размер файла','error');const session=gh;busy=true;form.dataset.uploading='1';zone.setAttribute('aria-disabled','true');let count=0;try{for(const file of selected){if(gh!==session||!form.isConnected)throw Error('Сессия или форма изменилась');status.textContent='Загрузка '+(count+1)+' из '+selected.length+' · '+file.name;if(!image&&!video&&file.size>20*1048576){const url=await studioLargeUpload(session,file,status);if(gh!==session||!form.isConnected)throw Error('Файл загружен, но форма закрыта');onDone([{name:file.name,url,size:(file.size/1048576).toFixed(2)+' МБ'}]);count++;continue}const bytes=new Uint8Array(await file.arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768));if(gh!==session||!form.isConnected)throw Error('Сессия или форма изменилась');const path=(image?'assets/studio/':video?'assets/video/':'builds/')+Date.now()+'-'+Math.random().toString(36).slice(2,9)+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');const result=await githubApi(session.repo+'/contents/'+path,{method:'PUT',body:JSON.stringify({message:'Studio: upload '+(image?'image':'build'),content:btoa(binary),branch:session.branch})},session.token);if(gh!==session||!form.isConnected)throw Error('Файл загружен, но форма закрыта');onDone([{name:file.name,url:result.content.download_url,size:(file.size/1048576).toFixed(2)+' МБ'}]);count++}status.textContent='Загружено: '+count+' из '+selected.length;toast('Файлы загружены. Сохраните проект.','success')}catch(e){status.textContent='Загружено: '+count+'; '+e.message;toast(e.message,'error')}finally{busy=false;delete form.dataset.uploading;zone.removeAttribute('aria-disabled');input.value=''}};
  zone.onclick=()=>{if(!busy)input.click()};zone.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!busy)input.click()}};input.onchange=()=>run(input.files);zone.ondragover=e=>{e.preventDefault();zone.classList.add('dragging')};zone.ondragleave=()=>zone.classList.remove('dragging');zone.ondrop=e=>{e.preventDefault();zone.classList.remove('dragging');run(e.dataTransfer.files)};
 }
 
@@ -343,3 +349,64 @@ function saveBar(){
 }
 saveBar();
 for(const type of ['input','change'])document.addEventListener(type,e=>e.target.closest?.('#studioProjectForm,#studioReleaseForm,#studioTeamForm')?.classList.add('unsaved'),true);
+
+// Живой предпросмотр: справа показывает, как проект будет выглядеть на сайте
+function livePreview(form,original){
+  let wrap=form.parentElement;
+  if(!wrap.classList.contains('preview-wrap')){
+    wrap=document.createElement('div');wrap.className='preview-wrap';
+    const toggle=document.createElement('button');toggle.type='button';toggle.className='secondary-button preview-toggle';
+    const aside=document.createElement('aside');aside.className='live-preview';aside.setAttribute('aria-label','Предпросмотр проекта');
+    aside.innerHTML='<div><h3>Так проект будет выглядеть</h3><div class="preview-card" inert></div><div class="preview-video"></div><h3>Описание на странице</h3><div class="preview-text project-description"></div></div>';
+    form.before(toggle,wrap);wrap.append(form,aside);
+    const set=open=>{wrap.classList.toggle('open',open);aside.inert=!open;toggle.textContent=open?'Скрыть предпросмотр':'Показать предпросмотр';toggle.setAttribute('aria-expanded',open)};
+    set(false);toggle.onclick=()=>set(!wrap.classList.contains('open'));
+    if(matchMedia('(min-width:1100px)').matches)setTimeout(()=>set(true),120);
+  }
+  const trailer=form.elements.trailer.closest('label');trailer.classList.add('wide');trailer.firstChild.textContent='Трейлер или видео (YouTube, Rutube, MP4)';form.querySelector('.studio-file-grid').before(trailer);
+  trailer.insertAdjacentHTML('afterend',studioFilePicker('projectVideo','Или загрузите видео MP4',false,false));
+  const vp=form.querySelector('[data-picker="projectVideo"]');vp.classList.add('wide');
+  vp.querySelector('input').accept='video/mp4';vp.querySelector('.studio-file-drop small').textContent='MP4 · до 20 МБ';
+  bindStudioPicker(form,'projectVideo',false,false,items=>{form.elements.trailer.value=items[0].url;form.elements.trailer.dispatchEvent(new Event('input',{bubbles:true}))});
+  if(form.classList.contains('is-new')){
+    const step=(el,text)=>{const h=document.createElement('h4');h.className='form-step wide';h.textContent=text;el.before(h)};
+    const title=form.elements.name.closest('label');title.classList.add('wide');
+    step(title,'1. О проекте');step(trailer,'2. Видео и обложка');
+    step(form.querySelector('[data-picker="projectBuild"]').parentElement,'3. Файлы игры (можно позже)');
+    form.elements.name.placeholder='Например, Absolute Chaos';
+    form.elements.description.placeholder='Что это за игра и чем она интересна? Пары предложений достаточно.';
+    form.elements.description.rows=5;
+  }
+  const platforms=form.elements.platforms,chips=document.createElement('span');chips.className='chips';
+  for(const name of ['Windows','Android','Web','Minecraft Java','Roblox']){
+    const b=document.createElement('button');b.type='button';b.textContent='+ '+name;
+    b.onclick=e=>{e.preventDefault();const list=platforms.value.split(',').map(v=>v.trim()).filter(Boolean);if(!list.includes(name))list.push(name);platforms.value=list.join(', ');platforms.dispatchEvent(new Event('input',{bubbles:true}))};
+    chips.append(b);
+  }
+  platforms.closest('label').after(chips);chips.classList.add('wide');
+  const draw=()=>{
+    const v=n=>form.elements[n]?.value||'';
+    const p={...original,name:v('name').trim()||'Название проекта',accent:v('accent'),category:v('category'),platforms:v('platforms'),description:v('description'),cover:v('cover'),banner:v('banner'),releases:original.releases||[]};
+    wrap.querySelector('.preview-card').innerHTML=projectCard(p,0);
+    const box=wrap.querySelector('.preview-video'),url=v('trailer').trim();if(box.dataset.url!==url){box.dataset.url=url;box.innerHTML=videoEmbed(url)||(url?'<p>Эту ссылку не получится показать как видео.</p>':'');}
+    wrap.querySelector('.preview-text').innerHTML=projectDescription(p.description);
+  };
+  form.oninput=form.onchange=draw;draw();
+}
+
+function folderControls(form){
+  const picker=form.querySelector('[data-picker="projectShots"]').parentElement,list=form.elements.shots.closest('label');
+  const box=document.createElement('div');box.className='wide';
+  box.innerHTML='<label>Папка для новых картинок и GIF<input class="folder-name" value="Скриншоты" maxlength="40"></label><span class="chips"></span>';
+  for(const name of ['Скриншоты','GIF','Арты','Персонажи']){const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=()=>box.querySelector('input').value=name;box.querySelector('.chips').append(b);}
+  list.firstChild.textContent='Галерея: строка «# Название» начинает папку, ниже ссылки';
+  if(form.classList.contains('is-new'))form.querySelector('.studio-file-grid').after(box,picker,list);else picker.before(box);
+}
+function addToFolder(form,urls){
+  const name=form.querySelector('.folder-name').value.trim()||'Скриншоты';
+  const lines=form.elements.shots.value.split('\n').filter(l=>l.trim());
+  let start=lines.findIndex(l=>l.trim().startsWith('#')&&l.trim().slice(1).trim()===name);
+  if(start<0){if(name==='Скриншоты'){lines.unshift(...urls);form.elements.shots.value=lines.join('\n');return;}lines.push('# '+name,...urls);}
+  else{let end=start+1;while(end<lines.length&&!lines[end].trim().startsWith('#'))end++;lines.splice(end,0,...urls);}
+  form.elements.shots.value=lines.join('\n');
+}
